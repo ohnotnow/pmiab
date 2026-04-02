@@ -66,6 +66,12 @@
             {{ $slot }}
         </flux:main>
 
+        @auth
+            <flux:modal.trigger name="command-palette" shortcut="cmd.k">
+            </flux:modal.trigger>
+            <livewire:command-palette />
+        @endauth
+
         <flux:toast />
         @fluxScripts
         @stack('scripts')

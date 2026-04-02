@@ -6,6 +6,7 @@ use App\Concerns\RecordsActivity;
 use App\Enums\ActivityType;
 use App\Enums\ProjectStatus;
 use App\Enums\RagStatus;
+use App\Mail\ProjectEndedMail;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Mail;
 
 #[Fillable(['name', 'description', 'code', 'rag_status', 'status', 'owner_id', 'start_date', 'target_end_date', 'actual_end_date'])]
 class Project extends Model
@@ -33,6 +35,15 @@ class Project extends Model
                     "Status changed from {$old->label()} to {$new->label()}",
                     ['old_status' => $old->value, 'new_status' => $new->value]
                 );
+
+                if (in_array($new, [ProjectStatus::Completed, ProjectStatus::Cancelled])) {
+                    if (! $project->actual_end_date) {
+                        $project->actual_end_date = now();
+                    }
+
+                    $recipients = $project->members->merge(collect([$project->owner]));
+                    Mail::to($recipients)->queue(new ProjectEndedMail($project));
+                }
             }
         });
     }
