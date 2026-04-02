@@ -27,9 +27,14 @@
                     <flux:separator class="my-2" />
                     <flux:sidebar.item icon="rectangle-stack" :href="route('projects.index')" wire:navigate>Projects</flux:sidebar.item>
                 </flux:sidebar.nav>
+                @if (auth()->user()->is_admin)
+                    <flux:separator class="my-2" />
+                    <flux:sidebar.nav>
+                        <flux:sidebar.item icon="users" :href="route('admin.users.index')" wire:navigate>Users</flux:sidebar.item>
+                    </flux:sidebar.nav>
+                @endif
                 <flux:sidebar.spacer />
                 <flux:sidebar.nav>
-                    <flux:sidebar.item icon="cog-6-tooth" href="#">Settings</flux:sidebar.item>
                     <flux:sidebar.item icon="information-circle" href="#">Help</flux:sidebar.item>
                 </flux:sidebar.nav>
                 <flux:sidebar.nav>
