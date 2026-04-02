@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ProjectStatus;
+use App\Enums\RagStatus;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+#[Fillable(['name', 'description', 'code', 'rag_status', 'status', 'owner_id', 'start_date', 'target_end_date', 'actual_end_date'])]
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'status' => ProjectStatus::class,
+            'rag_status' => RagStatus::class,
+            'start_date' => 'date',
+            'target_end_date' => 'date',
+            'actual_end_date' => 'date',
+        ];
+    }
+
+    // Relationships
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withTimestamps();
+    }
+
+    // Scopes
+
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        if ($user->is_admin) {
+            return $query;
+        }
+
+        return $query->where('owner_id', $user->id)
+            ->orWhereHas('members', fn (Builder $q) => $q->where('users.id', $user->id));
+    }
+
+    // Helpers
+
+    public function isOverdue(): bool
+    {
+        if (! $this->target_end_date) {
+            return false;
+        }
+
+        if (in_array($this->status, [ProjectStatus::Completed, ProjectStatus::Cancelled])) {
+            return false;
+        }
+
+        return $this->target_end_date->isPast();
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->owner_id === $user->id;
+    }
+
+    public function hasMember(User $user): bool
+    {
+        return $this->members()->where('users.id', $user->id)->exists();
+    }
+}
