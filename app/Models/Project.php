@@ -127,4 +127,13 @@ class Project extends Model
     {
         return $this->members()->where('users.id', $user->id)->exists();
     }
+
+    public function statusBadgeColour(): string
+    {
+        if ($this->status === ProjectStatus::Active) {
+            return $this->rag_status->colour();
+        }
+
+        return $this->status->colour();
+    }
 }
