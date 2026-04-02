@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "33aa939df509ae0508995146fb22c83b",
+    "content-hash": "fc34a09eec93e10cb0f48d440f8e2ced",
     "packages": [
         {
             "name": "brick/math",
@@ -9308,6 +9308,52 @@
                 }
             ],
             "time": "2025-12-08T11:19:18+00:00"
+        },
+        {
+            "name": "uogsoe/laravel-init",
+            "version": "1.1.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UoGSoE/laravel-init.git",
+                "reference": "9d446a4a663639c4506034624a6e6aab44936ffd"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UoGSoE/laravel-init/zipball/9d446a4a663639c4506034624a6e6aab44936ffd",
+                "reference": "9d446a4a663639c4506034624a6e6aab44936ffd",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/console": "^11.0|^12.0|^13.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
+                "php": "^8.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UoGSoE\\LaravelInit\\LaravelInitServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "UoGSoE\\LaravelInit\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Bootstraps Laravel projects with Flux UI, Keycloak SSO, and common packages",
+            "keywords": [
+                "dev"
+            ],
+            "support": {
+                "issues": "https://github.com/UoGSoE/laravel-init/issues",
+                "source": "https://github.com/UoGSoE/laravel-init/tree/1.1.4"
+            },
+            "time": "2026-03-20T20:48:18+00:00"
         },
         {
             "name": "webmozart/assert",
