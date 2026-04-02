@@ -2,11 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Enums\ActivityType;
 use App\Enums\ProjectStatus;
 use App\Enums\RiskStatus;
 use App\Enums\RiskType;
 use App\Enums\TaskStatus;
 use App\Enums\TShirtSize;
+use App\Models\Activity;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\Rule;
@@ -50,6 +52,10 @@ class ProjectShow extends Component
     ];
 
     public $editingTaskId = null;
+
+    public string $activityNote = '';
+
+    public string $activityType = 'note';
 
     public array $editForm = [
         'name' => '',
@@ -294,6 +300,23 @@ class ProjectShow extends Component
         $this->project->refresh();
     }
 
+    public function addActivityNote(): void
+    {
+        $this->authorize('update', $this->project);
+
+        $this->validate([
+            'activityNote' => ['required', 'string'],
+            'activityType' => ['required', 'in:note,decision'],
+        ]);
+
+        $type = ActivityType::from($this->activityType);
+        $this->project->recordActivity($type, $this->activityNote);
+
+        $this->activityNote = '';
+        $this->activityType = 'note';
+        $this->project->refresh();
+    }
+
     public function openEditForm(): void
     {
         $this->authorize('update', $this->project);
@@ -351,6 +374,12 @@ class ProjectShow extends Component
     {
         $users = User::orderBy('surname')->get();
 
+        $activityFeed = Activity::where('project_id', $this->project->id)
+            ->with('causer')
+            ->latest()
+            ->take(50)
+            ->get();
+
         $tasksByStatus = collect(TaskStatus::cases())->mapWithKeys(function (TaskStatus $status) {
             return [$status->value => $this->project->tasks->where('status', $status)];
         })->filter(fn ($tasks) => $tasks->isNotEmpty());
@@ -363,6 +392,7 @@ class ProjectShow extends Component
             'tShirtSizes' => TShirtSize::cases(),
             'riskStatuses' => RiskStatus::cases(),
             'riskTypes' => RiskType::cases(),
+            'activityFeed' => $activityFeed,
         ]);
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsActivity;
+use App\Enums\ActivityType;
 use App\Enums\TaskStatus;
 use App\Enums\TShirtSize;
 use Database\Factories\TaskFactory;
@@ -16,7 +18,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    protected static function booted(): void
+    {
+        static::updating(function (Task $task) {
+            if ($task->isDirty('status')) {
+                $oldRaw = $task->getOriginal('status');
+                $old = $oldRaw instanceof TaskStatus ? $oldRaw : TaskStatus::from($oldRaw);
+                $new = $task->status;
+                $task->recordActivity(
+                    ActivityType::StatusChange,
+                    "Task status changed from {$old->label()} to {$new->label()}",
+                    ['old_status' => $old->value, 'new_status' => $new->value]
+                );
+            }
+        });
+    }
 
     protected function casts(): array
     {

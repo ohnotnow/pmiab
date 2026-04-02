@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsActivity;
+use App\Enums\ActivityType;
 use App\Enums\RiskStatus;
 use App\Enums\RiskType;
 use Database\Factories\RiskFactory;
@@ -14,7 +16,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Risk extends Model
 {
     /** @use HasFactory<RiskFactory> */
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    protected static function booted(): void
+    {
+        static::updating(function (Risk $risk) {
+            if ($risk->isDirty('status')) {
+                $oldRaw = $risk->getOriginal('status');
+                $old = $oldRaw instanceof RiskStatus ? $oldRaw : RiskStatus::from($oldRaw);
+                $new = $risk->status;
+                $risk->recordActivity(
+                    ActivityType::StatusChange,
+                    "Risk status changed from {$old->label()} to {$new->label()}",
+                    ['old_status' => $old->value, 'new_status' => $new->value]
+                );
+            }
+        });
+    }
 
     protected function casts(): array
     {

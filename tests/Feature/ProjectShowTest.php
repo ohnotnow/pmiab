@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\ActivityType;
 use App\Enums\RiskStatus;
 use App\Enums\TaskStatus;
 use App\Livewire\ProjectShow;
+use App\Models\Activity;
 use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\Risk;
@@ -200,4 +202,21 @@ test('a project owner can change a task status', function () {
         ->call('updateTaskStatus', $task->id, 'in_progress');
 
     expect($task->fresh()->status)->toBe(TaskStatus::InProgress);
+});
+
+test('a project owner can add a note to the activity feed', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->set('activityNote', 'Stakeholder meeting went well')
+        ->set('activityType', 'note')
+        ->call('addActivityNote')
+        ->assertHasNoErrors();
+
+    $activity = Activity::where('project_id', $project->id)->first();
+    expect($activity)->not->toBeNull()
+        ->and($activity->type)->toBe(ActivityType::Note)
+        ->and($activity->description)->toBe('Stakeholder meeting went well');
 });

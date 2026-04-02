@@ -338,7 +338,41 @@
         </flux:tab.panel>
 
         <flux:tab.panel name="activity">
-            <flux:text class="mt-4">Activity will appear here.</flux:text>
+            <div class="space-y-4 mt-4">
+                @can('update', $project)
+                    <div class="max-w-lg space-y-4">
+                        <flux:textarea wire:model="activityNote" label="Add a note or decision" rows="2" />
+                        <div class="flex items-center gap-4">
+                            <flux:select wire:model="activityType" class="w-40">
+                                <flux:select.option value="note">Note</flux:select.option>
+                                <flux:select.option value="decision">Decision</flux:select.option>
+                            </flux:select>
+                            <flux:button variant="primary" wire:click="addActivityNote">Add</flux:button>
+                        </div>
+                    </div>
+                    <flux:separator />
+                @endcan
+
+                @if ($activityFeed->count())
+                    <div class="space-y-3">
+                        @foreach ($activityFeed as $activity)
+                            <div class="flex items-start gap-3">
+                                <flux:badge size="sm" :color="$activity->type->colour()">{{ $activity->type->label() }}</flux:badge>
+                                <div>
+                                    <flux:text>{{ $activity->description }}</flux:text>
+                                    <flux:text size="sm" variant="subtle">
+                                        {{ $activity->causer?->forenames }} {{ $activity->causer?->surname }}
+                                        &middot;
+                                        {{ $activity->created_at->diffForHumans() }}
+                                    </flux:text>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <flux:text>No activity yet.</flux:text>
+                @endif
+            </div>
         </flux:tab.panel>
     </flux:tab.group>
 

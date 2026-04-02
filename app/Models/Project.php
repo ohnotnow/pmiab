@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Concerns\RecordsActivity;
+use App\Enums\ActivityType;
 use App\Enums\ProjectStatus;
 use App\Enums\RagStatus;
 use Database\Factories\ProjectFactory;
@@ -17,7 +19,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
-    use HasFactory;
+    use HasFactory, RecordsActivity;
+
+    protected static function booted(): void
+    {
+        static::updating(function (Project $project) {
+            if ($project->isDirty('status')) {
+                $oldRaw = $project->getOriginal('status');
+                $old = $oldRaw instanceof ProjectStatus ? $oldRaw : ProjectStatus::from($oldRaw);
+                $new = $project->status;
+                $project->recordActivity(
+                    ActivityType::StatusChange,
+                    "Status changed from {$old->label()} to {$new->label()}",
+                    ['old_status' => $old->value, 'new_status' => $new->value]
+                );
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -55,6 +73,11 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    public function projectActivities(): HasMany
+    {
+        return $this->hasMany(Activity::class)->latest();
     }
 
     // Scopes
