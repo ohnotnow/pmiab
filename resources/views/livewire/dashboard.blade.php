@@ -3,29 +3,26 @@
 
     @if ($overview)
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <flux:card>
-                <flux:text variant="strong" size="sm">Active Projects</flux:text>
-                <flux:heading size="xl" class="mt-1">{{ $overview['total_active'] }}</flux:heading>
-                <flux:text size="sm" variant="subtle">of {{ $overview['total_projects'] }} total</flux:text>
-            </flux:card>
+            <div class="rounded-lg bg-zinc-100 dark:bg-zinc-800 p-5">
+                <flux:text variant="strong">Active</flux:text>
+                <div class="text-4xl font-bold mt-1">{{ $overview['total_active'] }}</div>
+                <flux:text size="sm" variant="subtle">of {{ $overview['total_projects'] }} {{ Str::plural('project', $overview['total_projects']) }}</flux:text>
+            </div>
 
-            <flux:card class="{{ $overview['green'] > 0 ? 'border-l-4 border-l-green-500' : '' }}">
-                <flux:text variant="strong" size="sm">Green</flux:text>
-                <flux:heading size="xl" class="mt-1">{{ $overview['green'] }}</flux:heading>
-                <flux:text size="sm" variant="subtle">on track</flux:text>
-            </flux:card>
+            <div class="rounded-lg bg-green-100 dark:bg-green-900/40 p-5">
+                <flux:text variant="strong">On Track</flux:text>
+                <div class="text-4xl font-bold mt-1">{{ $overview['green'] }}</div>
+            </div>
 
-            <flux:card class="{{ $overview['amber'] > 0 ? 'border-l-4 border-l-amber-500' : '' }}">
-                <flux:text variant="strong" size="sm">Amber</flux:text>
-                <flux:heading size="xl" class="mt-1">{{ $overview['amber'] }}</flux:heading>
-                <flux:text size="sm" variant="subtle">needs attention</flux:text>
-            </flux:card>
+            <div class="rounded-lg bg-amber-100 dark:bg-amber-900/40 p-5">
+                <flux:text variant="strong">Needs Attention</flux:text>
+                <div class="text-4xl font-bold mt-1">{{ $overview['amber'] }}</div>
+            </div>
 
-            <flux:card class="{{ $overview['red'] > 0 ? 'border-l-4 border-l-red-500' : '' }}">
-                <flux:text variant="strong" size="sm">Red</flux:text>
-                <flux:heading size="xl" class="mt-1">{{ $overview['red'] }}</flux:heading>
-                <flux:text size="sm" variant="subtle">at risk</flux:text>
-            </flux:card>
+            <div class="rounded-lg bg-red-100 dark:bg-red-900/40 p-5">
+                <flux:text variant="strong">At Risk</flux:text>
+                <div class="text-4xl font-bold mt-1">{{ $overview['red'] }}</div>
+            </div>
         </div>
 
         @if ($overview['overdue_tasks'] > 0)

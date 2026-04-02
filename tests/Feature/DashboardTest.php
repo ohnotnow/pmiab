@@ -41,8 +41,8 @@ test('an admin sees the project overview cards', function () {
 
     $this->actingAs($admin)
         ->get(route('home'))
-        ->assertSee('Active Projects')
-        ->assertSee('at risk');
+        ->assertSee('Active')
+        ->assertSee('At Risk');
 });
 
 test('a non-admin does not see the overview cards', function () {
@@ -50,5 +50,5 @@ test('a non-admin does not see the overview cards', function () {
 
     $this->actingAs($user)
         ->get(route('home'))
-        ->assertDontSee('Active Projects');
+        ->assertDontSee('On Track');
 });

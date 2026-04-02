@@ -20,9 +20,16 @@
 
             <flux:table.rows>
                 @foreach ($projects as $project)
-                    <flux:table.row :key="$project->id" class="{{ $project->rag_status === \App\Enums\RagStatus::Red && $project->status === \App\Enums\ProjectStatus::Active ? 'bg-red-50 dark:bg-red-950/20' : '' }}">
+                    <flux:table.row :key="$project->id">
                         <flux:table.cell variant="strong">
-                            <flux:link :href="route('projects.show', $project)" wire:navigate>{{ $project->name }}</flux:link>
+                            <div class="flex items-center gap-2">
+                                @if ($project->status === \App\Enums\ProjectStatus::Active && $project->rag_status === \App\Enums\RagStatus::Red)
+                                    <span class="shrink-0 size-2.5 rounded-full bg-red-500 animate-pulse" title="At risk"></span>
+                                @elseif ($project->status === \App\Enums\ProjectStatus::Active && $project->rag_status === \App\Enums\RagStatus::Amber)
+                                    <span class="shrink-0 size-2.5 rounded-full bg-amber-500" title="Needs attention"></span>
+                                @endif
+                                <flux:link :href="route('projects.show', $project)" wire:navigate>{{ $project->name }}</flux:link>
+                            </div>
                         </flux:table.cell>
                         <flux:table.cell>{{ $project->code }}</flux:table.cell>
                         <flux:table.cell>
