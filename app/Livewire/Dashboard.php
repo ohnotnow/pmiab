@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Enums\ProjectStatus;
 use App\Enums\RagStatus;
-use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\View\View;
@@ -28,33 +27,21 @@ class Dashboard extends Component
         if ($user->is_admin) {
             $activeProjects = Project::where('status', ProjectStatus::Active)
                 ->with('owner')
+                ->withCount(['tasks as overdue_task_count' => fn ($q) => $q->overdue()])
+                ->withCount(['risks as open_risk_count' => fn ($q) => $q->where('status', 'open')])
                 ->get();
 
-            $redProjects = $activeProjects->where('rag_status', RagStatus::Red);
-            $amberProjects = $activeProjects->where('rag_status', RagStatus::Amber);
-
-            $overdueTasks = Task::overdue()
-                ->with(['project', 'assignee'])
-                ->orderBy('due_date')
-                ->take(10)
-                ->get();
-
-            $recentActivity = Activity::with(['causer', 'project'])
-                ->whereNotNull('project_id')
-                ->latest()
-                ->take(8)
-                ->get();
+            $troubledProjects = $activeProjects
+                ->filter(fn ($p) => in_array($p->rag_status, [RagStatus::Red, RagStatus::Amber]))
+                ->sortBy(fn ($p) => $p->rag_status === RagStatus::Red ? 0 : 1);
 
             $overview = [
                 'total_active' => $activeProjects->count(),
                 'green' => $activeProjects->where('rag_status', RagStatus::Green)->count(),
-                'amber' => $amberProjects->count(),
-                'red' => $redProjects->count(),
-                'red_projects' => $redProjects,
-                'amber_projects' => $amberProjects,
-                'overdue_tasks' => $overdueTasks,
-                'recent_activity' => $recentActivity,
+                'amber' => $activeProjects->where('rag_status', RagStatus::Amber)->count(),
+                'red' => $activeProjects->where('rag_status', RagStatus::Red)->count(),
                 'total_projects' => Project::count(),
+                'troubled_projects' => $troubledProjects,
             ];
         }
 
