@@ -26,12 +26,12 @@ test('the dashboard shows tasks assigned to the current user', function () {
         ->assertDontSee('Someone Elses Task');
 });
 
-test('the dashboard shows empty state when user has no tasks', function () {
+test('the dashboard hides the my tasks section when user has no tasks', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get(route('home'))
-        ->assertSee('No tasks assigned to you');
+        ->assertDontSee('My Tasks');
 });
 
 test('an admin sees the project overview cards', function () {

@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\ProjectStatus;
 use App\Enums\RagStatus;
+use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\View\View;
@@ -15,30 +16,50 @@ class Dashboard extends Component
     {
         $user = auth()->user();
 
-        $tasks = Task::forUser($user)
-            ->with(['project', 'assignee'])
+        $myTasks = Task::forUser($user)
+            ->with(['project'])
             ->where('status', '!=', 'done')
             ->orderBy('due_date')
             ->get();
 
-        $tasksByProject = $tasks->groupBy('project_id');
+        $myTasksByProject = $myTasks->groupBy('project_id');
 
         $overview = null;
         if ($user->is_admin) {
-            $activeProjects = Project::where('status', ProjectStatus::Active)->get();
+            $activeProjects = Project::where('status', ProjectStatus::Active)
+                ->with('owner')
+                ->get();
+
+            $redProjects = $activeProjects->where('rag_status', RagStatus::Red);
+            $amberProjects = $activeProjects->where('rag_status', RagStatus::Amber);
+
+            $overdueTasks = Task::overdue()
+                ->with(['project', 'assignee'])
+                ->orderBy('due_date')
+                ->take(10)
+                ->get();
+
+            $recentActivity = Activity::with(['causer', 'project'])
+                ->whereNotNull('project_id')
+                ->latest()
+                ->take(8)
+                ->get();
+
             $overview = [
                 'total_active' => $activeProjects->count(),
                 'green' => $activeProjects->where('rag_status', RagStatus::Green)->count(),
-                'amber' => $activeProjects->where('rag_status', RagStatus::Amber)->count(),
-                'red' => $activeProjects->where('rag_status', RagStatus::Red)->count(),
-                'overdue_tasks' => Task::overdue()->count(),
+                'amber' => $amberProjects->count(),
+                'red' => $redProjects->count(),
+                'red_projects' => $redProjects,
+                'amber_projects' => $amberProjects,
+                'overdue_tasks' => $overdueTasks,
+                'recent_activity' => $recentActivity,
                 'total_projects' => Project::count(),
-                'completed' => Project::where('status', ProjectStatus::Completed)->count(),
             ];
         }
 
         return view('livewire.dashboard', [
-            'tasksByProject' => $tasksByProject,
+            'myTasksByProject' => $myTasksByProject,
             'overview' => $overview,
         ]);
     }
