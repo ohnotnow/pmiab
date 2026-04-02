@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\RiskStatus;
 use App\Livewire\ProjectShow;
+use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\Risk;
 use App\Models\User;
 
 test('a project owner can view their project', function () {
@@ -61,4 +64,99 @@ test('the edit button is visible to the owner but not to a member', function () 
     $this->actingAs($member)
         ->get(route('projects.show', $project))
         ->assertDontSee('Edit');
+});
+
+test('a project owner can add a milestone', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->set('milestoneForm.name', 'Design Complete')
+        ->set('milestoneForm.target_date', '2026-06-01')
+        ->call('addMilestone')
+        ->assertHasNoErrors();
+
+    expect($project->fresh()->milestones)->toHaveCount(1)
+        ->and($project->fresh()->milestones->first()->name)->toBe('Design Complete');
+});
+
+test('a project owner can mark a milestone as complete', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $milestone = Milestone::factory()->create(['project_id' => $project->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('completeMilestone', $milestone->id);
+
+    expect($milestone->fresh()->actual_date)->not->toBeNull();
+});
+
+test('a project owner can delete a milestone', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $milestone = Milestone::factory()->create(['project_id' => $project->id]);
+    $otherMilestone = Milestone::factory()->create(['project_id' => $project->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('deleteMilestone', $milestone->id);
+
+    expect(Milestone::find($milestone->id))->toBeNull()
+        ->and(Milestone::find($otherMilestone->id))->not->toBeNull();
+});
+
+test('a member cannot add milestones', function () {
+    $member = User::factory()->create();
+    $project = Project::factory()->create();
+    $project->members()->attach($member);
+
+    Livewire\Livewire::actingAs($member)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->set('milestoneForm.name', 'Sneaky Milestone')
+        ->call('addMilestone')
+        ->assertForbidden();
+
+    expect($project->fresh()->milestones)->toHaveCount(0);
+});
+
+test('a project owner can add a risk', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->set('riskForm.title', 'Key person dependency')
+        ->set('riskForm.type', 'risk')
+        ->set('riskForm.owner_id', $owner->id)
+        ->call('addRisk')
+        ->assertHasNoErrors();
+
+    expect($project->fresh()->risks)->toHaveCount(1)
+        ->and($project->fresh()->risks->first()->title)->toBe('Key person dependency');
+});
+
+test('a project owner can delete a risk', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $risk = Risk::factory()->create(['project_id' => $project->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('deleteRisk', $risk->id);
+
+    expect(Risk::find($risk->id))->toBeNull();
+});
+
+test('a project owner can change a risk status', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $risk = Risk::factory()->create(['project_id' => $project->id, 'status' => 'open']);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('updateRiskStatus', $risk->id, 'mitigating');
+
+    expect($risk->fresh()->status)->toBe(RiskStatus::Mitigating);
 });

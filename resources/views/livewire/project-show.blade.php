@@ -77,7 +77,71 @@
         </flux:tab.panel>
 
         <flux:tab.panel name="milestones">
-            <flux:text class="mt-4">Milestones will appear here.</flux:text>
+            <div class="space-y-4 mt-4">
+                @if ($project->milestones->count())
+                    <flux:table>
+                        <flux:table.columns>
+                            <flux:table.column>Name</flux:table.column>
+                            <flux:table.column>Target Date</flux:table.column>
+                            <flux:table.column>Actual Date</flux:table.column>
+                            <flux:table.column>Status</flux:table.column>
+                            @can('update', $project)
+                                <flux:table.column>Actions</flux:table.column>
+                            @endcan
+                        </flux:table.columns>
+                        <flux:table.rows>
+                            @foreach ($project->milestones as $milestone)
+                                <flux:table.row :key="$milestone->id">
+                                    <flux:table.cell variant="strong">{{ $milestone->name }}</flux:table.cell>
+                                    <flux:table.cell>{{ $milestone->target_date?->format('d M Y') ?? '—' }}</flux:table.cell>
+                                    <flux:table.cell>{{ $milestone->actual_date?->format('d M Y') ?? '—' }}</flux:table.cell>
+                                    <flux:table.cell>
+                                        @if ($milestone->actual_date)
+                                            <flux:badge size="sm" color="green" inset="top bottom">Complete</flux:badge>
+                                        @elseif ($milestone->isOverdue())
+                                            <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
+                                        @else
+                                            <flux:badge size="sm" color="zinc" inset="top bottom">Pending</flux:badge>
+                                        @endif
+                                    </flux:table.cell>
+                                    @can('update', $project)
+                                        <flux:table.cell>
+                                            <div class="flex gap-1">
+                                                @unless ($milestone->actual_date)
+                                                    <flux:button size="xs" wire:click="completeMilestone({{ $milestone->id }})">Complete</flux:button>
+                                                @endunless
+                                                <flux:button size="xs" wire:click="editMilestone({{ $milestone->id }})">Edit</flux:button>
+                                                <flux:button size="xs" variant="danger" wire:click="deleteMilestone({{ $milestone->id }})" wire:confirm="Delete this milestone?">Delete</flux:button>
+                                            </div>
+                                        </flux:table.cell>
+                                    @endcan
+                                </flux:table.row>
+                            @endforeach
+                        </flux:table.rows>
+                    </flux:table>
+                @else
+                    <flux:text>No milestones yet.</flux:text>
+                @endif
+
+                @can('update', $project)
+                    <div class="max-w-lg space-y-4">
+                        <flux:heading size="lg">{{ $editingMilestoneId ? 'Edit Milestone' : 'Add Milestone' }}</flux:heading>
+
+                        <flux:input wire:model="milestoneForm.name" label="Name" />
+                        <flux:textarea wire:model="milestoneForm.description" label="Description" rows="2" />
+                        <flux:input type="date" wire:model="milestoneForm.target_date" label="Target Date" />
+
+                        <div class="flex gap-2">
+                            @if ($editingMilestoneId)
+                                <flux:button variant="primary" wire:click="updateMilestone">Update Milestone</flux:button>
+                                <flux:button wire:click="$set('editingMilestoneId', null)">Cancel</flux:button>
+                            @else
+                                <flux:button variant="primary" wire:click="addMilestone">Add Milestone</flux:button>
+                            @endif
+                        </div>
+                    </div>
+                @endcan
+            </div>
         </flux:tab.panel>
 
         <flux:tab.panel name="tasks">
@@ -85,7 +149,83 @@
         </flux:tab.panel>
 
         <flux:tab.panel name="risks">
-            <flux:text class="mt-4">Risks will appear here.</flux:text>
+            <div class="space-y-4 mt-4">
+                @if ($project->risks->count())
+                    <flux:table>
+                        <flux:table.columns>
+                            <flux:table.column>Title</flux:table.column>
+                            <flux:table.column>Type</flux:table.column>
+                            <flux:table.column>Status</flux:table.column>
+                            <flux:table.column>Owner</flux:table.column>
+                            @can('update', $project)
+                                <flux:table.column>Actions</flux:table.column>
+                            @endcan
+                        </flux:table.columns>
+                        <flux:table.rows>
+                            @foreach ($project->risks as $risk)
+                                <flux:table.row :key="$risk->id">
+                                    <flux:table.cell variant="strong">{{ $risk->title }}</flux:table.cell>
+                                    <flux:table.cell>
+                                        <flux:badge size="sm" :color="$risk->type->colour()" inset="top bottom">{{ $risk->type->label() }}</flux:badge>
+                                    </flux:table.cell>
+                                    <flux:table.cell>
+                                        <flux:badge size="sm" :color="$risk->status->colour()" inset="top bottom">{{ $risk->status->label() }}</flux:badge>
+                                    </flux:table.cell>
+                                    <flux:table.cell>{{ $risk->owner?->forenames }} {{ $risk->owner?->surname }}</flux:table.cell>
+                                    @can('update', $project)
+                                        <flux:table.cell>
+                                            <div class="flex gap-1">
+                                                <flux:button size="xs" wire:click="editRisk({{ $risk->id }})">Edit</flux:button>
+                                                <flux:button size="xs" variant="danger" wire:click="deleteRisk({{ $risk->id }})" wire:confirm="Delete this risk?">Delete</flux:button>
+                                            </div>
+                                        </flux:table.cell>
+                                    @endcan
+                                </flux:table.row>
+                            @endforeach
+                        </flux:table.rows>
+                    </flux:table>
+                @else
+                    <flux:text>No risks or issues yet.</flux:text>
+                @endif
+
+                @can('update', $project)
+                    <div class="max-w-lg space-y-4">
+                        <flux:heading size="lg">{{ $editingRiskId ? 'Edit Risk / Issue' : 'Add Risk / Issue' }}</flux:heading>
+
+                        <flux:input wire:model="riskForm.title" label="Title" />
+                        <flux:textarea wire:model="riskForm.description" label="Description" rows="2" />
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <flux:select wire:model="riskForm.type" label="Type">
+                                @foreach ($riskTypes as $riskType)
+                                    <flux:select.option :value="$riskType->value">{{ $riskType->label() }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+
+                            <flux:select wire:model="riskForm.status" label="Status">
+                                @foreach ($riskStatuses as $riskStatusOption)
+                                    <flux:select.option :value="$riskStatusOption->value">{{ $riskStatusOption->label() }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                        </div>
+
+                        <flux:select wire:model="riskForm.owner_id" label="Owner" placeholder="Select owner...">
+                            @foreach ($users as $user)
+                                <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+
+                        <div class="flex gap-2">
+                            @if ($editingRiskId)
+                                <flux:button variant="primary" wire:click="updateRisk">Update</flux:button>
+                                <flux:button wire:click="$set('editingRiskId', null)">Cancel</flux:button>
+                            @else
+                                <flux:button variant="primary" wire:click="addRisk">Add Risk / Issue</flux:button>
+                            @endif
+                        </div>
+                    </div>
+                @endcan
+            </div>
         </flux:tab.panel>
 
         <flux:tab.panel name="activity">

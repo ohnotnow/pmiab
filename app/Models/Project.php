@@ -52,6 +52,11 @@ class Project extends Model
         return $this->hasMany(Risk::class);
     }
 
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
     // Scopes
 
     public function scopeForUser(Builder $query, User $user): Builder
