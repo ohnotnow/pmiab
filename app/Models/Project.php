@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name', 'description', 'code', 'rag_status', 'status', 'owner_id', 'start_date', 'target_end_date', 'actual_end_date'])]
 class Project extends Model
@@ -39,6 +40,16 @@ class Project extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();
+    }
+
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(Milestone::class)->orderBy('sort_order');
+    }
+
+    public function risks(): HasMany
+    {
+        return $this->hasMany(Risk::class);
     }
 
     // Scopes
