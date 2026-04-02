@@ -10,7 +10,7 @@
         </div>
         <div class="flex gap-2">
             @can('update', $project)
-                <flux:button icon="pencil" :href="route('projects.edit', $project)" wire:navigate>Edit</flux:button>
+                <flux:button icon="pencil" wire:click="openEditForm">Edit</flux:button>
             @endcan
             @can('delete', $project)
                 <flux:modal.trigger name="delete-project">
@@ -145,7 +145,116 @@
         </flux:tab.panel>
 
         <flux:tab.panel name="tasks">
-            <flux:text class="mt-4">Tasks will appear here.</flux:text>
+            <div class="space-y-4 mt-4">
+                @can('update', $project)
+                    <div class="flex justify-end">
+                        <flux:modal.trigger name="add-task">
+                            <flux:button variant="primary" icon="plus" size="sm">Add Task</flux:button>
+                        </flux:modal.trigger>
+                    </div>
+                @endcan
+
+                @if ($project->tasks->count())
+                    @foreach ($tasksByStatus as $statusValue => $tasksInStatus)
+                        <div>
+                            <flux:badge :color="App\Enums\TaskStatus::from($statusValue)->colour()" class="mb-2">{{ App\Enums\TaskStatus::from($statusValue)->label() }} ({{ $tasksInStatus->count() }})</flux:badge>
+                            <flux:table>
+                                <flux:table.columns>
+                                    <flux:table.column>Title</flux:table.column>
+                                    <flux:table.column>Assignee</flux:table.column>
+                                    <flux:table.column>Due</flux:table.column>
+                                    <flux:table.column>Size</flux:table.column>
+                                    @can('update', $project)
+                                        <flux:table.column>Actions</flux:table.column>
+                                    @endcan
+                                </flux:table.columns>
+                                <flux:table.rows>
+                                    @foreach ($tasksInStatus as $task)
+                                        <flux:table.row :key="$task->id">
+                                            <flux:table.cell variant="strong">
+                                                {{ $task->title }}
+                                                @if ($task->isOverdue())
+                                                    <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
+                                                @endif
+                                                @if ($task->isBlocked())
+                                                    <flux:badge size="sm" color="red" inset="top bottom">Blocked</flux:badge>
+                                                @endif
+                                            </flux:table.cell>
+                                            <flux:table.cell>{{ $task->assignee?->forenames }} {{ $task->assignee?->surname }}</flux:table.cell>
+                                            <flux:table.cell>{{ $task->due_date?->format('d M Y') ?? '—' }}</flux:table.cell>
+                                            <flux:table.cell>
+                                                @if ($task->t_shirt_size)
+                                                    <flux:badge size="sm" :color="$task->t_shirt_size->colour()" inset="top bottom">{{ $task->t_shirt_size->label() }}</flux:badge>
+                                                @else
+                                                    —
+                                                @endif
+                                            </flux:table.cell>
+                                            @can('update', $project)
+                                                <flux:table.cell>
+                                                    <div class="flex gap-1">
+                                                        <flux:button size="xs" wire:click="editTask({{ $task->id }})">Edit</flux:button>
+                                                        <flux:button size="xs" variant="danger" wire:click="deleteTask({{ $task->id }})" wire:confirm="Delete this task?">Delete</flux:button>
+                                                    </div>
+                                                </flux:table.cell>
+                                            @endcan
+                                        </flux:table.row>
+                                    @endforeach
+                                </flux:table.rows>
+                            </flux:table>
+                        </div>
+                    @endforeach
+                @else
+                    <flux:text>No tasks yet.</flux:text>
+                @endif
+            </div>
+
+            @can('update', $project)
+                <flux:modal name="add-task" flyout class="md:w-lg">
+                    <div class="space-y-6">
+                        <flux:heading size="lg">{{ $editingTaskId ? 'Edit Task' : 'Add Task' }}</flux:heading>
+
+                        <flux:input wire:model="taskForm.title" label="Title" />
+                        <flux:textarea wire:model="taskForm.description" label="Description" rows="2" />
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <flux:select wire:model="taskForm.status" label="Status">
+                                @foreach ($taskStatuses as $taskStatusOption)
+                                    <flux:select.option :value="$taskStatusOption->value">{{ $taskStatusOption->label() }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+
+                            <flux:select wire:model="taskForm.t_shirt_size" label="Size" placeholder="Select size...">
+                                @foreach ($tShirtSizes as $size)
+                                    <flux:select.option :value="$size->value">{{ $size->label() }}</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                        </div>
+
+                        <flux:select wire:model="taskForm.assignee_id" label="Assignee" placeholder="Select assignee...">
+                            @foreach ($users as $user)
+                                <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+
+                        <flux:select wire:model="taskForm.milestone_id" label="Milestone" placeholder="No milestone">
+                            @foreach ($project->milestones as $milestone)
+                                <flux:select.option :value="$milestone->id">{{ $milestone->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+
+                        <flux:input type="date" wire:model="taskForm.due_date" label="Due Date" />
+
+                        <div class="flex">
+                            <flux:spacer />
+                            @if ($editingTaskId)
+                                <flux:button variant="primary" wire:click="updateTask">Update Task</flux:button>
+                            @else
+                                <flux:button variant="primary" wire:click="addTask">Add Task</flux:button>
+                            @endif
+                        </div>
+                    </div>
+                </flux:modal>
+            @endcan
         </flux:tab.panel>
 
         <flux:tab.panel name="risks">
@@ -232,6 +341,46 @@
             <flux:text class="mt-4">Activity will appear here.</flux:text>
         </flux:tab.panel>
     </flux:tab.group>
+
+    @can('update', $project)
+        <flux:modal name="edit-project" flyout class="md:w-lg">
+            <div class="space-y-6">
+                <flux:heading size="lg">Edit Project</flux:heading>
+
+                <flux:input wire:model="editForm.name" label="Name" />
+                <flux:input wire:model="editForm.code" label="Code" />
+                <flux:textarea wire:model="editForm.description" label="Description" rows="3" />
+
+                <flux:select wire:model="editForm.status" label="Status">
+                    @foreach ($projectStatuses as $statusOption)
+                        <flux:select.option :value="$statusOption->value">{{ $statusOption->label() }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+
+                <flux:select wire:model="editForm.owner_id" label="Owner" placeholder="Select owner...">
+                    @foreach ($users as $user)
+                        <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <flux:input type="date" wire:model="editForm.start_date" label="Start Date" />
+                    <flux:input type="date" wire:model="editForm.target_end_date" label="Target End Date" />
+                </div>
+
+                <flux:select wire:model="editForm.member_ids" label="Members" variant="listbox" multiple searchable placeholder="Select members...">
+                    @foreach ($users as $user)
+                        <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+
+                <div class="flex">
+                    <flux:spacer />
+                    <flux:button variant="primary" wire:click="updateProject">Update Project</flux:button>
+                </div>
+            </div>
+        </flux:modal>
+    @endcan
 
     @can('delete', $project)
         <flux:modal name="delete-project" class="min-w-[22rem]">

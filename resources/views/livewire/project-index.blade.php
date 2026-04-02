@@ -1,7 +1,9 @@
 <div>
     <div class="flex items-center justify-between mb-6">
         <flux:heading size="xl">Projects</flux:heading>
-        <flux:button variant="primary" icon="plus" :href="route('projects.create')" wire:navigate>New Project</flux:button>
+        <flux:modal.trigger name="create-project">
+            <flux:button variant="primary" icon="plus">New Project</flux:button>
+        </flux:modal.trigger>
     </div>
 
     @if ($projects->isEmpty())
@@ -37,4 +39,36 @@
             </flux:table.rows>
         </flux:table>
     @endif
+
+    <flux:modal name="create-project" flyout class="md:w-lg">
+        <div class="space-y-6">
+            <flux:heading size="lg">New Project</flux:heading>
+
+            <flux:input wire:model="createForm.name" label="Name" />
+            <flux:input wire:model="createForm.code" label="Code" placeholder="e.g. PFX-001" />
+            <flux:textarea wire:model="createForm.description" label="Description" rows="3" />
+
+            <flux:select wire:model="createForm.owner_id" label="Owner" placeholder="Select owner...">
+                @foreach ($users as $user)
+                    <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <div class="grid grid-cols-2 gap-4">
+                <flux:input type="date" wire:model="createForm.start_date" label="Start Date" />
+                <flux:input type="date" wire:model="createForm.target_end_date" label="Target End Date" />
+            </div>
+
+            <flux:select wire:model="createForm.member_ids" label="Members" variant="listbox" multiple searchable placeholder="Select members...">
+                @foreach ($users as $user)
+                    <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                @endforeach
+            </flux:select>
+
+            <div class="flex">
+                <flux:spacer />
+                <flux:button variant="primary" wire:click="createProject">Create Project</flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </div>

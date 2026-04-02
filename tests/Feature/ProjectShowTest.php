@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\RiskStatus;
+use App\Enums\TaskStatus;
 use App\Livewire\ProjectShow;
 use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\Risk;
+use App\Models\Task;
 use App\Models\User;
 
 test('a project owner can view their project', function () {
@@ -159,4 +161,43 @@ test('a project owner can change a risk status', function () {
         ->call('updateRiskStatus', $risk->id, 'mitigating');
 
     expect($risk->fresh()->status)->toBe(RiskStatus::Mitigating);
+});
+
+test('a project owner can add a task', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->set('taskForm.title', 'Set up DNS records')
+        ->set('taskForm.assignee_id', $owner->id)
+        ->call('addTask')
+        ->assertHasNoErrors();
+
+    expect($project->fresh()->tasks)->toHaveCount(1)
+        ->and($project->fresh()->tasks->first()->title)->toBe('Set up DNS records');
+});
+
+test('a project owner can delete a task', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $task = Task::factory()->create(['project_id' => $project->id]);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('deleteTask', $task->id);
+
+    expect(Task::find($task->id))->toBeNull();
+});
+
+test('a project owner can change a task status', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $task = Task::factory()->create(['project_id' => $project->id, 'status' => 'backlog']);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('updateTaskStatus', $task->id, 'in_progress');
+
+    expect($task->fresh()->status)->toBe(TaskStatus::InProgress);
 });

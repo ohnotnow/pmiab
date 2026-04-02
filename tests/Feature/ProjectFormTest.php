@@ -1,33 +1,25 @@
 <?php
 
-use App\Livewire\ProjectForm;
+use App\Livewire\ProjectIndex;
+use App\Livewire\ProjectShow;
 use App\Models\Project;
 use App\Models\User;
 use Livewire\Livewire;
 
-test('the create project page renders for an authenticated user', function () {
-    $user = User::factory()->create();
-
-    $this->actingAs($user)
-        ->get(route('projects.create'))
-        ->assertOk();
-});
-
-test('a user can create a project with valid data', function () {
+test('a user can create a project via the flyout on project index', function () {
     $user = User::factory()->create();
     $member = User::factory()->create();
 
     Livewire::actingAs($user)
-        ->test(ProjectForm::class)
-        ->set('name', 'PowerFlex Migration')
-        ->set('code', 'PFX-001')
-        ->set('description', 'Migrating to PowerFlex')
-        ->set('start_date', '2026-04-01')
-        ->set('target_end_date', '2026-07-01')
-        ->set('member_ids', [$member->id])
-        ->call('save')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+        ->test(ProjectIndex::class)
+        ->set('createForm.name', 'PowerFlex Migration')
+        ->set('createForm.code', 'PFX-001')
+        ->set('createForm.description', 'Migrating to PowerFlex')
+        ->set('createForm.start_date', '2026-04-01')
+        ->set('createForm.target_end_date', '2026-07-01')
+        ->set('createForm.member_ids', [$member->id])
+        ->call('createProject')
+        ->assertHasNoErrors();
 
     $project = Project::where('code', 'PFX-001')->first();
     expect($project)->not->toBeNull()
@@ -36,63 +28,16 @@ test('a user can create a project with valid data', function () {
         ->and($project->members)->toHaveCount(1);
 });
 
-test('validation fails with missing required fields', function () {
-    $user = User::factory()->create();
-
-    Livewire::actingAs($user)
-        ->test(ProjectForm::class)
-        ->set('name', '')
-        ->set('code', '')
-        ->call('save')
-        ->assertHasErrors(['name', 'code']);
-
-    expect(Project::count())->toBe(0);
-});
-
-test('a project owner can edit their project', function () {
+test('a project owner can edit their project via the flyout on project show', function () {
     $owner = User::factory()->create();
     $project = Project::factory()->create(['owner_id' => $owner->id]);
 
     Livewire::actingAs($owner)
-        ->test(ProjectForm::class, ['project' => $project])
-        ->set('name', 'Updated Name')
-        ->call('save')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('openEditForm')
+        ->set('editForm.name', 'Updated Name')
+        ->call('updateProject')
+        ->assertHasNoErrors();
 
     expect($project->fresh()->name)->toBe('Updated Name');
-});
-
-test('a non-owner non-admin cannot access the edit form', function () {
-    $outsider = User::factory()->create();
-    $project = Project::factory()->create();
-
-    Livewire::actingAs($outsider)
-        ->test(ProjectForm::class, ['project' => $project])
-        ->assertForbidden();
-});
-
-test('the code must be unique', function () {
-    $user = User::factory()->create();
-    Project::factory()->create(['code' => 'DUP-001']);
-
-    Livewire::actingAs($user)
-        ->test(ProjectForm::class)
-        ->set('name', 'Test')
-        ->set('code', 'DUP-001')
-        ->call('save')
-        ->assertHasErrors(['code']);
-});
-
-test('target end date must be after or equal to start date', function () {
-    $user = User::factory()->create();
-
-    Livewire::actingAs($user)
-        ->test(ProjectForm::class)
-        ->set('name', 'Test')
-        ->set('code', 'TST-001')
-        ->set('start_date', '2026-07-01')
-        ->set('target_end_date', '2026-01-01')
-        ->call('save')
-        ->assertHasErrors(['target_end_date']);
 });

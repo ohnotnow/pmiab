@@ -2,8 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Enums\ProjectStatus;
 use App\Enums\RiskStatus;
 use App\Enums\RiskType;
+use App\Enums\TaskStatus;
+use App\Enums\TShirtSize;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\Rule;
@@ -35,6 +38,29 @@ class ProjectShow extends Component
     ];
 
     public $editingRiskId = null;
+
+    public array $taskForm = [
+        'title' => '',
+        'description' => '',
+        'status' => 'backlog',
+        'assignee_id' => '',
+        'milestone_id' => '',
+        'due_date' => '',
+        't_shirt_size' => '',
+    ];
+
+    public $editingTaskId = null;
+
+    public array $editForm = [
+        'name' => '',
+        'description' => '',
+        'code' => '',
+        'status' => '',
+        'owner_id' => '',
+        'start_date' => '',
+        'target_end_date' => '',
+        'member_ids' => [],
+    ];
 
     public function mount(Project $project): void
     {
@@ -179,6 +205,140 @@ class ProjectShow extends Component
         $this->project->refresh();
     }
 
+    public function addTask(): void
+    {
+        $this->authorize('update', $this->project);
+
+        $validated = $this->validate([
+            'taskForm.title' => ['required', 'string', 'max:255'],
+            'taskForm.description' => ['nullable', 'string'],
+            'taskForm.status' => ['required', Rule::enum(TaskStatus::class)],
+            'taskForm.assignee_id' => ['nullable', 'exists:users,id'],
+            'taskForm.milestone_id' => ['nullable', 'exists:milestones,id'],
+            'taskForm.due_date' => ['nullable', 'date'],
+            'taskForm.t_shirt_size' => ['nullable', Rule::enum(TShirtSize::class)],
+        ]);
+
+        $data = $validated['taskForm'];
+        $data['assignee_id'] = $data['assignee_id'] ?: null;
+        $data['milestone_id'] = $data['milestone_id'] ?: null;
+        $data['t_shirt_size'] = $data['t_shirt_size'] ?: null;
+
+        $this->project->tasks()->create($data);
+
+        $this->resetTaskForm();
+        $this->modal('add-task')->close();
+        $this->project->refresh();
+    }
+
+    public function editTask(int $id): void
+    {
+        $this->authorize('update', $this->project);
+
+        $task = $this->project->tasks()->findOrFail($id);
+        $this->editingTaskId = $task->id;
+        $this->taskForm = [
+            'title' => $task->title,
+            'description' => $task->description ?? '',
+            'status' => $task->status->value,
+            'assignee_id' => $task->assignee_id ?? '',
+            'milestone_id' => $task->milestone_id ?? '',
+            'due_date' => $task->due_date?->format('Y-m-d') ?? '',
+            't_shirt_size' => $task->t_shirt_size?->value ?? '',
+        ];
+
+        $this->modal('add-task')->show();
+    }
+
+    public function updateTask(): void
+    {
+        $this->authorize('update', $this->project);
+
+        $validated = $this->validate([
+            'taskForm.title' => ['required', 'string', 'max:255'],
+            'taskForm.description' => ['nullable', 'string'],
+            'taskForm.status' => ['required', Rule::enum(TaskStatus::class)],
+            'taskForm.assignee_id' => ['nullable', 'exists:users,id'],
+            'taskForm.milestone_id' => ['nullable', 'exists:milestones,id'],
+            'taskForm.due_date' => ['nullable', 'date'],
+            'taskForm.t_shirt_size' => ['nullable', Rule::enum(TShirtSize::class)],
+        ]);
+
+        $data = $validated['taskForm'];
+        $data['assignee_id'] = $data['assignee_id'] ?: null;
+        $data['milestone_id'] = $data['milestone_id'] ?: null;
+        $data['t_shirt_size'] = $data['t_shirt_size'] ?: null;
+
+        $task = $this->project->tasks()->findOrFail($this->editingTaskId);
+        $task->update($data);
+
+        $this->resetTaskForm();
+        $this->modal('add-task')->close();
+        $this->project->refresh();
+    }
+
+    public function updateTaskStatus(int $taskId, string $status): void
+    {
+        $this->authorize('update', $this->project);
+
+        $task = $this->project->tasks()->findOrFail($taskId);
+        $task->update(['status' => $status]);
+        $this->project->refresh();
+    }
+
+    public function deleteTask(int $id): void
+    {
+        $this->authorize('update', $this->project);
+
+        $this->project->tasks()->findOrFail($id)->delete();
+        $this->project->refresh();
+    }
+
+    public function openEditForm(): void
+    {
+        $this->authorize('update', $this->project);
+
+        $this->editForm = [
+            'name' => $this->project->name,
+            'description' => $this->project->description ?? '',
+            'code' => $this->project->code,
+            'status' => $this->project->status->value,
+            'owner_id' => $this->project->owner_id,
+            'start_date' => $this->project->start_date?->format('Y-m-d') ?? '',
+            'target_end_date' => $this->project->target_end_date?->format('Y-m-d') ?? '',
+            'member_ids' => $this->project->members->pluck('id')->toArray(),
+        ];
+
+        $this->modal('edit-project')->show();
+    }
+
+    public function updateProject(): void
+    {
+        $this->authorize('update', $this->project);
+
+        $validated = $this->validate([
+            'editForm.name' => ['required', 'string', 'max:255'],
+            'editForm.description' => ['nullable', 'string'],
+            'editForm.code' => ['required', 'string', 'max:20', Rule::unique('projects', 'code')->ignore($this->project->id)],
+            'editForm.status' => ['required', Rule::enum(ProjectStatus::class)],
+            'editForm.owner_id' => ['required', 'exists:users,id'],
+            'editForm.start_date' => ['nullable', 'date'],
+            'editForm.target_end_date' => ['nullable', 'date', 'after_or_equal:editForm.start_date'],
+            'editForm.member_ids' => ['array'],
+            'editForm.member_ids.*' => ['exists:users,id'],
+        ]);
+
+        $data = $validated['editForm'];
+        $memberIds = $data['member_ids'] ?? [];
+        unset($data['member_ids']);
+
+        $this->project->update($data);
+        $this->project->members()->sync($memberIds);
+
+        $this->modal('edit-project')->close();
+        $this->project->refresh();
+    }
+
     public function delete(): mixed
     {
         $this->authorize('delete', $this->project);
@@ -191,8 +351,16 @@ class ProjectShow extends Component
     {
         $users = User::orderBy('surname')->get();
 
+        $tasksByStatus = collect(TaskStatus::cases())->mapWithKeys(function (TaskStatus $status) {
+            return [$status->value => $this->project->tasks->where('status', $status)];
+        })->filter(fn ($tasks) => $tasks->isNotEmpty());
+
         return view('livewire.project-show', [
             'users' => $users,
+            'projectStatuses' => ProjectStatus::cases(),
+            'taskStatuses' => TaskStatus::cases(),
+            'tasksByStatus' => $tasksByStatus,
+            'tShirtSizes' => TShirtSize::cases(),
             'riskStatuses' => RiskStatus::cases(),
             'riskTypes' => RiskType::cases(),
         ]);
@@ -202,6 +370,12 @@ class ProjectShow extends Component
     {
         $this->milestoneForm = ['name' => '', 'description' => '', 'target_date' => ''];
         $this->editingMilestoneId = null;
+    }
+
+    private function resetTaskForm(): void
+    {
+        $this->taskForm = ['title' => '', 'description' => '', 'status' => 'backlog', 'assignee_id' => '', 'milestone_id' => '', 'due_date' => '', 't_shirt_size' => ''];
+        $this->editingTaskId = null;
     }
 
     private function resetRiskForm(): void
