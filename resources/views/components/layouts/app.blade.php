@@ -36,6 +36,7 @@
                 <flux:sidebar.spacer />
                 <flux:sidebar.nav>
                     <flux:sidebar.item icon="information-circle" href="#">Help</flux:sidebar.item>
+                    <flux:sidebar.item icon="cog-6-tooth" :href="route('settings')" wire:navigate>Settings</flux:sidebar.item>
                 </flux:sidebar.nav>
                 <flux:sidebar.nav>
                     <flux:sidebar.item tooltip="Logout" icon="arrow-right-start-on-rectangle">
