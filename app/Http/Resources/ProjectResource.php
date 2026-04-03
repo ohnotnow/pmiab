@@ -23,6 +23,7 @@ class ProjectResource extends JsonResource
             'target_end_date' => $this->target_end_date?->toDateString(),
             'actual_end_date' => $this->actual_end_date?->toDateString(),
             'is_overdue' => $this->isOverdue(),
+            'is_blocked' => $this->isBlocked(),
             'members_count' => $this->whenCounted('members'),
             'tasks_count' => $this->whenCounted('tasks'),
             'created_at' => $this->created_at->toIso8601String(),

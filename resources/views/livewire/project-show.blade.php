@@ -73,6 +73,54 @@
                         </div>
                     </div>
                 @endif
+
+                @if ($project->blockedBy->count() || $project->blocking->count() || auth()->user()->can('update', $project))
+                    <div class="space-y-3">
+                        <flux:text variant="strong">Dependencies</flux:text>
+
+                        @if ($project->blockedBy->count())
+                            <flux:text>Blocked by:</flux:text>
+                            <div class="space-y-1">
+                                @foreach ($project->blockedBy as $blocker)
+                                    <div class="flex items-center justify-between">
+                                        <flux:link :href="route('projects.show', $blocker)">
+                                            {{ $blocker->name }}
+                                            <flux:badge size="sm" :color="$blocker->statusBadgeColour()">{{ $blocker->status->label() }}</flux:badge>
+                                        </flux:link>
+                                        @can('update', $project)
+                                            <flux:button size="xs" variant="subtle" icon="x-mark" wire:click="removeDependency({{ $blocker->id }})" />
+                                        @endcan
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if ($project->blocking->count())
+                            <flux:text>Blocking:</flux:text>
+                            <div class="space-y-1">
+                                @foreach ($project->blocking as $blocked)
+                                    <flux:link :href="route('projects.show', $blocked)">
+                                        {{ $blocked->name }}
+                                        <flux:badge size="sm" :color="$blocked->statusBadgeColour()">{{ $blocked->status->label() }}</flux:badge>
+                                    </flux:link>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @can('update', $project)
+                            @if ($availableProjects->count())
+                                <div class="flex gap-2 items-end">
+                                    <flux:select wire:model="dependencyProjectId" placeholder="Select project..." size="sm">
+                                        @foreach ($availableProjects as $ap)
+                                            <flux:select.option :value="$ap->id">{{ $ap->name }}</flux:select.option>
+                                        @endforeach
+                                    </flux:select>
+                                    <flux:button size="sm" wire:click="addDependency">Add blocker</flux:button>
+                                </div>
+                            @endif
+                        @endcan
+                    </div>
+                @endif
             </div>
         </flux:tab.panel>
 
@@ -402,11 +450,7 @@
                     <flux:input type="date" wire:model="editForm.target_end_date" label="Target End Date" />
                 </div>
 
-                <flux:select wire:model="editForm.member_ids" label="Members" variant="listbox" multiple searchable placeholder="Select members...">
-                    @foreach ($users as $user)
-                        <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <livewire:member-picker wire:model="editForm.member_ids" />
 
                 <div class="flex">
                     <flux:spacer />

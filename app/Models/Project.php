@@ -91,6 +91,16 @@ class Project extends Model
         return $this->hasMany(Activity::class)->latest();
     }
 
+    public function blockedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'project_dependencies', 'project_id', 'blocked_by_id');
+    }
+
+    public function blocking(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'project_dependencies', 'blocked_by_id', 'project_id');
+    }
+
     // Scopes
 
     public function scopeForUser(Builder $query, User $user): Builder
@@ -104,6 +114,13 @@ class Project extends Model
     }
 
     // Helpers
+
+    public function isBlocked(): bool
+    {
+        return $this->blockedBy()
+            ->whereNotIn('status', [ProjectStatus::Completed->value, ProjectStatus::Cancelled->value])
+            ->exists();
+    }
 
     public function isOverdue(): bool
     {

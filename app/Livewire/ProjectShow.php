@@ -57,6 +57,8 @@ class ProjectShow extends Component
 
     public string $activityType = 'note';
 
+    public $dependencyProjectId = '';
+
     public array $editForm = [
         'name' => '',
         'description' => '',
@@ -362,6 +364,23 @@ class ProjectShow extends Component
         $this->project->refresh();
     }
 
+    public function addDependency(): void
+    {
+        $this->authorize('update', $this->project);
+        $this->validate(['dependencyProjectId' => ['required', 'exists:projects,id']]);
+
+        $this->project->blockedBy()->syncWithoutDetaching([$this->dependencyProjectId]);
+        $this->dependencyProjectId = '';
+        $this->project->refresh();
+    }
+
+    public function removeDependency(int $projectId): void
+    {
+        $this->authorize('update', $this->project);
+        $this->project->blockedBy()->detach($projectId);
+        $this->project->refresh();
+    }
+
     public function delete(): mixed
     {
         $this->authorize('delete', $this->project);
@@ -384,6 +403,11 @@ class ProjectShow extends Component
             return [$status->value => $this->project->tasks->where('status', $status)];
         })->filter(fn ($tasks) => $tasks->isNotEmpty());
 
+        $availableProjects = Project::where('id', '!=', $this->project->id)
+            ->whereNotIn('id', $this->project->blockedBy->pluck('id'))
+            ->orderBy('name')
+            ->get();
+
         return view('livewire.project-show', [
             'users' => $users,
             'projectStatuses' => ProjectStatus::cases(),
@@ -393,6 +417,7 @@ class ProjectShow extends Component
             'riskStatuses' => RiskStatus::cases(),
             'riskTypes' => RiskType::cases(),
             'activityFeed' => $activityFeed,
+            'availableProjects' => $availableProjects,
         ]);
     }
 

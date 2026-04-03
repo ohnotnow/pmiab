@@ -16,12 +16,15 @@ class TestDataSeeder extends Seeder
     public function run(): void
     {
         $users = $this->createUsers();
-        $this->createActiveDirectoryMigration($users);
+        $adMigration = $this->createActiveDirectoryMigration($users);
         $this->createNetworkRefresh($users);
-        $this->createStudentPortalRedesign($users);
+        $studentPortal = $this->createStudentPortalRedesign($users);
         $this->createDrProject($users);
         $this->createCompletedProject($users);
         $this->createDraftProject($users);
+
+        // Cross-project dependency: Student Portal needs Entra ID auth from AD Migration
+        $studentPortal->blockedBy()->attach($adMigration);
     }
 
     private function createUsers(): array
@@ -97,7 +100,7 @@ class TestDataSeeder extends Seeder
      * A big, active project that's going well (Green RAG).
      * Has milestones, tasks in various states, some risks.
      */
-    private function createActiveDirectoryMigration(array $users): void
+    private function createActiveDirectoryMigration(array $users): Project
     {
         $project = Project::factory()->active()->create([
             'name' => 'Active Directory to Entra ID Migration',
@@ -110,6 +113,7 @@ class TestDataSeeder extends Seeder
         ]);
         $project->members()->attach([
             $users['admin']->id,
+            $users['pmLead']->id,
             $users['sysAdmin']->id,
             $users['secOfficer']->id,
             $users['devLead']->id,
@@ -134,9 +138,10 @@ class TestDataSeeder extends Seeder
         Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Validate SSO for key applications (VLE, email, HR)', 'status' => 'in_progress', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->addDays(5), 't_shirt_size' => 'large', 'sort_order' => 7]);
 
         // Tasks - Academic staff (upcoming)
-        Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Prepare academic staff comms and training materials', 'status' => 'todo', 'assignee_id' => $users['infraLead']->id, 'due_date' => now()->addWeeks(2), 't_shirt_size' => 'medium', 'sort_order' => 8]);
+        Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Prepare academic staff comms and training materials', 'status' => 'todo', 'assignee_id' => $users['pmLead']->id, 'due_date' => now()->addWeeks(2), 't_shirt_size' => 'medium', 'sort_order' => 8]);
         $academicMigrate = Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Batch migrate academic staff accounts', 'status' => 'backlog', 'assignee_id' => $users['sysAdmin']->id, 'due_date' => now()->addMonths(1), 't_shirt_size' => 'extra_large', 'sort_order' => 9]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Test faculty-specific applications post-migration', 'status' => 'backlog', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->addMonths(1), 't_shirt_size' => 'large', 'sort_order' => 10]);
+        Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Draft academic staff migration communications', 'status' => 'in_progress', 'assignee_id' => $users['pmLead']->id, 'due_date' => now()->addWeek(), 't_shirt_size' => 'medium', 'sort_order' => 11]);
 
         // Blocked-by dependency: can't migrate academics until conditional access is done
         $conditionalAccess = Task::where('title', 'Set up conditional access policies')->first();
@@ -154,6 +159,8 @@ class TestDataSeeder extends Seeder
         $this->seedActivity($project, $users['secOfficer'], ActivityType::Decision, 'Decision: MFA will be enforced for all staff from day one. No grace period. Approved by CISO.', now()->subWeeks(3));
         $this->seedActivity($project, $users['sysAdmin'], ActivityType::Note, 'Pilot migration of IT staff complete. 47 accounts migrated, all SSO working.', now()->subDays(3));
         $this->seedActivity($project, $users['infraLead'], ActivityType::Note, 'Steering group update: on track. Academic staff comms being drafted.', now()->subDay());
+
+        return $project;
     }
 
     /**
@@ -172,6 +179,7 @@ class TestDataSeeder extends Seeder
         ]);
         $project->members()->attach([
             $users['admin']->id,
+            $users['pmLead']->id,
             $users['infraLead']->id,
             $users['serviceDesk']->id,
         ]);
@@ -191,7 +199,7 @@ class TestDataSeeder extends Seeder
         Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Test PoE for IP phones in Building B', 'status' => 'todo', 'assignee_id' => $users['netEng']->id, 'due_date' => now()->addDays(2), 't_shirt_size' => 'small', 'sort_order' => 5]);
 
         // Building C - upcoming
-        Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Schedule Building C weekend maintenance window', 'status' => 'todo', 'assignee_id' => $users['infraLead']->id, 'due_date' => now()->addWeek(), 't_shirt_size' => 'small', 'sort_order' => 6]);
+        Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Schedule Building C weekend maintenance window', 'status' => 'todo', 'assignee_id' => $users['pmLead']->id, 'due_date' => now()->addWeek(), 't_shirt_size' => 'small', 'sort_order' => 6]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Rack and stack new switches in Building C', 'status' => 'backlog', 'assignee_id' => $users['netEng']->id, 'due_date' => now()->addWeeks(2), 't_shirt_size' => 'large', 'sort_order' => 7]);
 
         // Wireless
@@ -210,7 +218,7 @@ class TestDataSeeder extends Seeder
     /**
      * A red project — overdue, struggling.
      */
-    private function createStudentPortalRedesign(array $users): void
+    private function createStudentPortalRedesign(array $users): Project
     {
         $project = Project::factory()->active()->create([
             'name' => 'Student Portal Redesign',
@@ -235,9 +243,9 @@ class TestDataSeeder extends Seeder
         Task::create(['project_id' => $project->id, 'milestone_id' => $m1->id, 'title' => 'Gather requirements from student services', 'status' => 'done', 'assignee_id' => $users['pmLead']->id, 'due_date' => now()->subMonths(3), 't_shirt_size' => 'medium', 'sort_order' => 1]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m1->id, 'title' => 'UX wireframes and prototype', 'status' => 'done', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->subMonths(2), 't_shirt_size' => 'large', 'sort_order' => 2]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Build course enrolment module', 'status' => 'done', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->subMonths(1), 't_shirt_size' => 'extra_large', 'sort_order' => 3]);
-        Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Build timetable integration', 'status' => 'in_progress', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->subWeeks(3), 't_shirt_size' => 'extra_large', 'sort_order' => 4]);
+        Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Build timetable integration', 'status' => 'in_progress', 'assignee_id' => $users['pmLead']->id, 'due_date' => now()->subWeeks(3), 't_shirt_size' => 'extra_large', 'sort_order' => 4]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Build assessment results display', 'status' => 'in_progress', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->subWeek(), 't_shirt_size' => 'large', 'sort_order' => 5]);
-        Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Accessibility audit (WCAG 2.2 AA)', 'status' => 'blocked', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->subDays(5), 't_shirt_size' => 'large', 'sort_order' => 6]);
+        Task::create(['project_id' => $project->id, 'milestone_id' => $m2->id, 'title' => 'Accessibility audit (WCAG 2.2 AA)', 'status' => 'blocked', 'assignee_id' => $users['pmLead']->id, 'due_date' => now()->subDays(5), 't_shirt_size' => 'large', 'sort_order' => 6]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Penetration testing', 'status' => 'backlog', 'assignee_id' => $users['secOfficer']->id, 'due_date' => now()->addWeeks(2), 't_shirt_size' => 'medium', 'sort_order' => 7]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Data migration from legacy portal', 'status' => 'backlog', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->addWeeks(3), 't_shirt_size' => 'extra_large', 'sort_order' => 8]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Staff training on new portal admin', 'status' => 'backlog', 'assignee_id' => $users['serviceDesk']->id, 'due_date' => now()->addWeeks(4), 't_shirt_size' => 'small', 'sort_order' => 9]);
@@ -253,6 +261,8 @@ class TestDataSeeder extends Seeder
         $this->seedActivity($project, $users['pmLead'], ActivityType::StatusChange, 'RAG status changed from Amber to Red', now()->subWeeks(2), ['old_rag_status' => 'amber', 'new_rag_status' => 'red']);
         $this->seedActivity($project, $users['devLead'], ActivityType::Note, 'Accessibility audit blocked until timetable integration is complete.', now()->subWeek());
         $this->seedActivity($project, $users['pmLead'], ActivityType::Note, 'Escalated to IT Director. Proposal to push go-live to October half-term.', now()->subDays(2));
+
+        return $project;
     }
 
     /**

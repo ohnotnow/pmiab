@@ -220,3 +220,16 @@ test('a project owner can add a note to the activity feed', function () {
         ->and($activity->type)->toBe(ActivityType::Note)
         ->and($activity->description)->toBe('Stakeholder meeting went well');
 });
+
+test('the overview tab shows cross-project dependencies', function () {
+    $owner = User::factory()->create();
+    $blocked = Project::factory()->active()->create(['owner_id' => $owner->id, 'name' => 'Portal Redesign']);
+    $blocker = Project::factory()->active()->create(['owner_id' => $owner->id, 'name' => 'AD Migration']);
+    $blocked->blockedBy()->attach($blocker);
+
+    $this->actingAs($owner)
+        ->get(route('projects.show', $blocked))
+        ->assertOk()
+        ->assertSee('AD Migration')
+        ->assertSee('Blocked by');
+});
