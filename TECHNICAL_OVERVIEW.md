@@ -1,6 +1,6 @@
 # PMIAB Technical Overview
 
-Internal project management tool replacing an earlier Planner application. Designed for academics, students and teaching administrators who need to track projects, milestones, tasks and risks with minimal friction. Exposes a read/write API for PowerBI reporting and external integrations.
+Internal project management tool replacing an earlier Planner application. Used by academics, students and teaching administrators to track projects, milestones, tasks and risks. Exposes a read/write API for PowerBI reporting and external integrations.
 
 Last updated: 2026-04-03
 
@@ -11,6 +11,7 @@ Last updated: 2026-04-03
 - **Flux UI Pro v2** (component library, Tailwind v4 under the hood)
 - **Sanctum v4** (API token auth)
 - **Pest v4** (testing)
+- **Larastan v3** (static analysis, PHPStan level 5)
 - **Horizon v5** (queue dashboard)
 - **Socialite v5** (SSO via Keycloak)
 - **Lando** (local dev environment with MySQL, Redis, Mailhog, Node)
@@ -34,11 +35,13 @@ Last updated: 2026-04-03
 - `tasks() -> hasMany(Task)`
 - `risks() -> hasMany(Risk)`
 - `projectActivities() -> hasMany(Activity)` (latest first)
+- `blockedBy() -> belongsToMany(self, project_dependencies, project_id, blocked_by_id)`
+- `blocking() -> belongsToMany(self, project_dependencies, blocked_by_id, project_id)`
 - Uses `RecordsActivity` trait
 - Casts: `status` -> `ProjectStatus`, `rag_status` -> `RagStatus`, dates -> `date`
 - Lifecycle: on status change to Completed/Cancelled, sets `actual_end_date` and queues `ProjectEndedMail`
 - Scopes: `forUser(User)` -- admins see all; others see owned + member projects
-- Helpers: `isOverdue()`, `isOwnedBy(User)`, `hasMember(User)`, `statusBadgeColour()`
+- Helpers: `isOverdue()`, `isBlocked()`, `isOwnedBy(User)`, `hasMember(User)`, `statusBadgeColour()`
 
 ### Milestone
 `project_id, name, description, target_date, actual_date, sort_order`
@@ -107,6 +110,8 @@ All enums are backed strings with `label()` and `colour()` helpers (colours use 
 | `ProjectShow` | Main project detail page with tabbed sections (overview, milestones, tasks, risks, activity). Uses flyout modals for create/edit forms. URL-tracked `$tab` property |
 | `CommandPalette` | Global search/command palette |
 | `UserIndex` | Admin user management |
+| `UserSettings` | User settings page with API token management (create/revoke). Admins see all tokens |
+| `MemberPicker` | Reusable child component for assigning project members with workload badges. Uses `#[Modelable]` for parent binding |
 | `HomePage` | (Present in directory -- likely a legacy or alternate landing component) |
 
 ## Web Routes (`routes/web.php`)
@@ -116,6 +121,7 @@ All enums are backed strings with `label()` and `colour()` helpers (colours use 
 | GET | `/` | Dashboard | `home` |
 | GET | `/projects` | ProjectIndex | `projects.index` |
 | GET | `/projects/{project}` | ProjectShow | `projects.show` |
+| GET | `/settings` | UserSettings | `settings` |
 | GET | `/admin/users` | UserIndex | `admin.users.index` |
 
 ## SSO Auth (`routes/sso-auth.php`)
@@ -159,14 +165,15 @@ API Resources: `ProjectResource`, `TaskResource`, `RiskResource`, `ActivityResou
 ## Database
 
 **Migrations** (custom, beyond Laravel defaults):
-`projects`, `project_user` (pivot), `milestones`, `risks`, `tasks`, `task_dependencies` (pivot), `activities`
+`projects`, `project_user` (pivot), `project_dependencies` (pivot), `milestones`, `risks`, `tasks`, `task_dependencies` (pivot), `activities`, `personal_access_tokens`
 
 ## Testing
 
 - **Framework**: Pest v4 with `RefreshDatabase` and in-memory SQLite
-- **Location**: `tests/Feature/` (16 test files, no unit tests)
+- **Location**: `tests/Feature/` and `tests/Unit/`
 - **Run**: `php artisan test --compact` or `--filter=TestName`
-- **Key test files**: ActivityTest, ApiProjectTest, CommandPaletteTest, DashboardTest, MilestoneModelTest, ProjectFormTest, ProjectIndexTest, ProjectModelTest, ProjectNotificationTest, ProjectPolicyTest, ProjectShowTest, RiskModelTest, TaskModelTest, UserManagementTest, UserModelTest
+- **Static analysis**: Larastan (PHPStan) at level 5 — run with `./vendor/bin/phpstan analyse`
+- **Key test files**: ActivityTest, ApiProjectTest, CommandPaletteTest, DashboardTest, MemberPickerTest, MilestoneModelTest, ProjectDependencyTest, ProjectFormTest, ProjectIndexTest, ProjectModelTest, ProjectNotificationTest, ProjectPolicyTest, ProjectShowTest, RiskModelTest, TaskModelTest, UserManagementTest, UserModelTest, UserSettingsTest, EnumTest (unit)
 
 ## Local Development
 
@@ -176,7 +183,7 @@ API Resources: `ProjectResource`, `TaskResource`, `RiskResource`, `ActivityResou
 - `lando testf <filter>` -- run filtered tests
 - `lando horizon` -- start Horizon
 - `lando npm` / `lando npmd` / `lando npmp` -- Node/npm commands
-- **TestDataSeeder** creates 8 users, 6 projects with realistic milestones, tasks, risks and activity
+- **TestDataSeeder** creates 8 users, 6 projects with milestones, tasks, risks and activity
 
 ## Key Patterns
 

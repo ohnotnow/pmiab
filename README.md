@@ -71,14 +71,16 @@ The test suite uses an in-memory SQLite database via `RefreshDatabase`, so no mi
 
 The app exposes a Sanctum-authenticated REST API under `/api/v1/`. Read endpoints cover project listing, task and risk queries, activity feeds, and summary views (overview, at-risk, weekly changes). Write endpoints handle RAG status updates, task status changes, and adding notes or decisions to the activity feed.
 
-Generate a token via `php artisan tinker`:
+Users can create and revoke their own API tokens from the **Settings** page in the app. Admins can see and revoke all tokens.
+
+Alternatively, generate a token via `php artisan tinker`:
 
 ```php
 $user = User::where('username', 'admin2x')->first();
 $user->createToken('api')->plainTextToken;
 ```
 
-Then use the token in the `Authorization: Bearer <token>` header.
+Then use the token in the `Authorization: Bearer <token>` header. Tokens inherit the user's account permissions — there are no fine-grained scopes.
 
 ## Contributing
 
