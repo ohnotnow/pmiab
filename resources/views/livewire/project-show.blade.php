@@ -1,4 +1,6 @@
 <div>
+    <livewire:command-palette :project="$project" />
+
     <div class="flex items-center justify-between mb-6">
         <div>
             <div class="flex items-center gap-3">

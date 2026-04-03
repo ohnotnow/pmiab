@@ -1,4 +1,6 @@
 <div>
+    <livewire:command-palette />
+
     <div class="flex items-center justify-between mb-6">
         <flux:heading size="xl">Users</flux:heading>
         <flux:modal.trigger name="create-user">

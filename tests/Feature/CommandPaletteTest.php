@@ -2,7 +2,6 @@
 
 use App\Enums\ProjectStatus;
 use App\Livewire\CommandPalette;
-use App\Livewire\ProjectShow;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -40,26 +39,16 @@ test('the command palette shows matching nav links', function () {
         ->assertSee('Settings');
 });
 
-test('the command palette shows project commands when on a project page', function () {
+test('the command palette shows project commands when given a project prop', function () {
     $owner = User::factory()->create();
     $project = Project::factory()->create(['owner_id' => $owner->id, 'name' => 'AD Migration']);
 
     Livewire::actingAs($owner)
-        ->test(CommandPalette::class)
-        ->dispatch('setCommandPaletteContext', projectId: $project->id)
+        ->test(CommandPalette::class, ['project' => $project])
         ->assertSee('AD Migration')
         ->assertSee('Change status')
         ->assertSee('Edit project')
         ->assertSee('Add task');
-});
-
-test('project show dispatches command palette context on mount', function () {
-    $owner = User::factory()->create();
-    $project = Project::factory()->create(['owner_id' => $owner->id]);
-
-    Livewire::actingAs($owner)
-        ->test(ProjectShow::class, ['project' => $project])
-        ->assertDispatched('setCommandPaletteContext', projectId: $project->id);
 });
 
 test('the change status command updates the project status', function () {
@@ -67,20 +56,18 @@ test('the change status command updates the project status', function () {
     $project = Project::factory()->active()->create(['owner_id' => $owner->id]);
 
     Livewire::actingAs($owner)
-        ->test(CommandPalette::class)
-        ->dispatch('setCommandPaletteContext', projectId: $project->id)
+        ->test(CommandPalette::class, ['project' => $project])
         ->call('changeProjectStatus', 'on_hold');
 
     expect($project->fresh()->status)->toBe(ProjectStatus::OnHold);
 });
 
-test('the edit project command dispatches to project show', function () {
+test('the edit project command dispatches to the parent', function () {
     $owner = User::factory()->create();
     $project = Project::factory()->create(['owner_id' => $owner->id]);
 
     Livewire::actingAs($owner)
-        ->test(CommandPalette::class)
-        ->dispatch('setCommandPaletteContext', projectId: $project->id)
+        ->test(CommandPalette::class, ['project' => $project])
         ->call('executeCommand', 'editProject')
         ->assertDispatched('openEditForm');
 });
@@ -90,8 +77,7 @@ test('typing filters project commands alongside global search results', function
     $project = Project::factory()->create(['owner_id' => $owner->id, 'name' => 'AD Migration']);
 
     Livewire::actingAs($owner)
-        ->test(CommandPalette::class)
-        ->dispatch('setCommandPaletteContext', projectId: $project->id)
+        ->test(CommandPalette::class, ['project' => $project])
         ->set('search', 'edit')
         ->assertSee('Edit project')
         ->assertDontSee('Add task')

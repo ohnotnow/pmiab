@@ -77,7 +77,6 @@ class ProjectShow extends Component
     {
         $this->authorize('view', $project);
         $this->project = $project;
-        $this->dispatch('setCommandPaletteContext', projectId: $project->id);
     }
 
     public function addMilestone(): void

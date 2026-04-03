@@ -7,14 +7,13 @@ use App\Models\Task;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\On;
 use Livewire\Component;
 
 class CommandPalette extends Component
 {
     public string $search = '';
 
-    public ?int $contextProjectId = null;
+    public ?Project $project = null;
 
     #[Computed]
     public function results(): array
@@ -42,32 +41,14 @@ class CommandPalette extends Component
         return ['projects' => $projects, 'tasks' => $tasks, 'pages' => $pages];
     }
 
-    #[On('setCommandPaletteContext')]
-    public function setContext(?int $projectId = null): void
-    {
-        $this->contextProjectId = $projectId;
-    }
-
-    #[On('clearCommandPaletteContext')]
-    public function clearContext(): void
-    {
-        $this->contextProjectId = null;
-    }
-
-    #[Computed]
-    public function contextProject(): ?Project
-    {
-        return $this->contextProjectId ? Project::find($this->contextProjectId) : null;
-    }
-
     #[Computed]
     public function projectCommands(): array
     {
-        if (! $this->contextProject) {
+        if (! $this->project) {
             return [];
         }
 
-        if (! auth()->user()->can('update', $this->contextProject)) {
+        if (! auth()->user()->can('update', $this->project)) {
             return [];
         }
 
@@ -89,9 +70,9 @@ class CommandPalette extends Component
     public function executeCommand(string $action): void
     {
         match ($action) {
-            'editProject' => $this->dispatch('openEditForm')->to(ProjectShow::class),
-            'addTask' => $this->dispatch('openAddTask')->to(ProjectShow::class),
-            'addNote' => $this->dispatch('openAddNote')->to(ProjectShow::class),
+            'editProject' => $this->dispatch('openEditForm'),
+            'addTask' => $this->dispatch('openAddTask'),
+            'addNote' => $this->dispatch('openAddNote'),
             default => null,
         };
 
@@ -100,9 +81,8 @@ class CommandPalette extends Component
 
     public function changeProjectStatus(string $status): void
     {
-        $project = Project::findOrFail($this->contextProjectId);
-        $this->authorize('update', $project);
-        $project->update(['status' => $status]);
+        $this->authorize('update', $this->project);
+        $this->project->update(['status' => $status]);
         $this->dispatch('$refresh')->to(ProjectShow::class);
         $this->modal('command-palette')->close();
     }

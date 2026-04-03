@@ -1,4 +1,6 @@
 <div>
+    <livewire:command-palette />
+
     <flux:heading size="xl" class="mb-6">Dashboard</flux:heading>
 
     @if ($overview)
