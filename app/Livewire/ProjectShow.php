@@ -13,6 +13,7 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -76,6 +77,7 @@ class ProjectShow extends Component
     {
         $this->authorize('view', $project);
         $this->project = $project;
+        $this->dispatch('setCommandPaletteContext', projectId: $project->id);
     }
 
     public function addMilestone(): void
@@ -321,6 +323,7 @@ class ProjectShow extends Component
         $this->project->refresh();
     }
 
+    #[On('openEditForm')]
     public function openEditForm(): void
     {
         $this->authorize('update', $this->project);
@@ -337,6 +340,22 @@ class ProjectShow extends Component
         ];
 
         $this->modal('edit-project')->show();
+    }
+
+    #[On('openAddTask')]
+    public function openAddTask(): void
+    {
+        $this->authorize('update', $this->project);
+        $this->resetTaskForm();
+        $this->tab = 'tasks';
+        $this->modal('add-task')->show();
+    }
+
+    #[On('openAddNote')]
+    public function openAddNote(): void
+    {
+        $this->authorize('update', $this->project);
+        $this->tab = 'activity';
     }
 
     public function updateProject(): void

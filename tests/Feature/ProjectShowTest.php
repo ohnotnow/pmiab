@@ -63,11 +63,11 @@ test('the edit button is visible to the owner but not to a member', function () 
 
     $this->actingAs($owner)
         ->get(route('projects.show', $project))
-        ->assertSee('Edit');
+        ->assertSee('wire:click="openEditForm"', false);
 
     $this->actingAs($member)
         ->get(route('projects.show', $project))
-        ->assertDontSee('Edit');
+        ->assertDontSee('wire:click="openEditForm"', false);
 });
 
 test('a project owner can add a milestone', function () {

@@ -2,8 +2,39 @@
     <flux:modal name="command-palette" class="md:w-lg">
         <flux:input wire:model.live.debounce.300ms="search" placeholder="Search projects and tasks..." icon="magnifying-glass" autofocus />
 
-        @if (strlen($search) >= 2)
-            <div class="mt-4 space-y-4">
+        <div class="mt-4 space-y-4">
+            @if (count($this->projectCommands))
+                <div>
+                    <flux:text variant="strong" size="sm">{{ $this->contextProject->name }}</flux:text>
+                    <div class="mt-1 space-y-1">
+                        @foreach ($this->projectCommands as $command)
+                            @if ($command['action'] === 'changeStatus')
+                                <flux:dropdown position="right">
+                                    <button type="button" class="flex items-center gap-2 w-full px-2 py-1 rounded-md text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700">
+                                        <flux:icon :name="$command['icon']" variant="mini" class="text-zinc-400" />
+                                        <span>{{ $command['name'] }}</span>
+                                        <flux:badge size="sm" :color="$this->contextProject->status->colour()" class="ml-auto">{{ $this->contextProject->status->label() }}</flux:badge>
+                                    </button>
+                                    <flux:menu>
+                                        @foreach (\App\Enums\ProjectStatus::cases() as $status)
+                                            <flux:menu.item wire:click="changeProjectStatus('{{ $status->value }}')">
+                                                {{ $status->label() }}
+                                            </flux:menu.item>
+                                        @endforeach
+                                    </flux:menu>
+                                </flux:dropdown>
+                            @else
+                                <button type="button" wire:click="executeCommand('{{ $command['action'] }}')" class="flex items-center gap-2 w-full px-2 py-1 rounded-md text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700">
+                                    <flux:icon :name="$command['icon']" variant="mini" class="text-zinc-400" />
+                                    <span>{{ $command['name'] }}</span>
+                                </button>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if (strlen($search) >= 2)
                 @if ($this->results['projects']->count())
                     <div>
                         <flux:text variant="strong" size="sm">Projects</flux:text>
@@ -38,10 +69,26 @@
                     </div>
                 @endif
 
-                @if ($this->results['projects']->isEmpty() && $this->results['tasks']->isEmpty())
+                @if ($this->results['pages']->count())
+                    <div>
+                        <flux:text variant="strong" size="sm">Pages</flux:text>
+                        <div class="mt-1 space-y-1">
+                            @foreach ($this->results['pages'] as $page)
+                                <flux:link :href="route($page['route'])" wire:navigate class="block">
+                                    <div class="flex items-center gap-2">
+                                        <flux:icon :name="$page['icon']" variant="mini" class="text-zinc-400" />
+                                        <span>{{ $page['name'] }}</span>
+                                    </div>
+                                </flux:link>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if ($this->results['projects']->isEmpty() && $this->results['tasks']->isEmpty() && $this->results['pages']->isEmpty() && ! count($this->projectCommands))
                     <flux:text variant="subtle">No results found.</flux:text>
                 @endif
-            </div>
-        @endif
+            @endif
+        </div>
     </flux:modal>
 </div>
