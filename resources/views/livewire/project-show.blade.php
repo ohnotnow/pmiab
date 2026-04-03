@@ -348,6 +348,14 @@
 
         <flux:tab.panel name="risks">
             <div class="space-y-4 mt-4">
+                @can('update', $project)
+                    <div class="flex justify-end">
+                        <flux:modal.trigger name="add-risk">
+                            <flux:button variant="primary" icon="plus" size="sm">Add Risk / Issue</flux:button>
+                        </flux:modal.trigger>
+                    </div>
+                @endcan
+
                 @if ($project->risks->count())
                     <flux:table>
                         <flux:table.columns>
@@ -386,60 +394,17 @@
                     <flux:text>No risks or issues yet.</flux:text>
                 @endif
 
-                @can('update', $project)
-                    <div class="max-w-lg space-y-4">
-                        <flux:heading size="lg">{{ $editingRiskId ? 'Edit Risk / Issue' : 'Add Risk / Issue' }}</flux:heading>
-
-                        <flux:input wire:model="riskForm.title" label="Title" />
-                        <flux:textarea wire:model="riskForm.description" label="Description" rows="2" />
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <flux:select wire:model="riskForm.type" label="Type">
-                                @foreach ($riskTypes as $riskType)
-                                    <flux:select.option :value="$riskType->value">{{ $riskType->label() }}</flux:select.option>
-                                @endforeach
-                            </flux:select>
-
-                            <flux:select wire:model="riskForm.status" label="Status">
-                                @foreach ($riskStatuses as $riskStatusOption)
-                                    <flux:select.option :value="$riskStatusOption->value">{{ $riskStatusOption->label() }}</flux:select.option>
-                                @endforeach
-                            </flux:select>
-                        </div>
-
-                        <flux:select wire:model="riskForm.owner_id" label="Owner" placeholder="Select owner...">
-                            @foreach ($users as $user)
-                                <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
-                            @endforeach
-                        </flux:select>
-
-                        <div class="flex gap-2">
-                            @if ($editingRiskId)
-                                <flux:button variant="primary" wire:click="updateRisk">Update</flux:button>
-                                <flux:button wire:click="$set('editingRiskId', null)">Cancel</flux:button>
-                            @else
-                                <flux:button variant="primary" wire:click="addRisk">Add Risk / Issue</flux:button>
-                            @endif
-                        </div>
-                    </div>
-                @endcan
             </div>
         </flux:tab.panel>
 
         <flux:tab.panel name="activity">
             <div class="space-y-4 mt-4">
                 @can('update', $project)
-                    <div class="max-w-lg space-y-4">
-                        <flux:textarea wire:model="activityNote" label="Add a note or decision" rows="2" />
-                        <div class="flex items-center gap-4">
-                            <flux:select wire:model="activityType" class="w-40">
-                                <flux:select.option value="note">Note</flux:select.option>
-                                <flux:select.option value="decision">Decision</flux:select.option>
-                            </flux:select>
-                            <flux:button variant="primary" wire:click="addActivityNote">Add</flux:button>
-                        </div>
+                    <div class="flex justify-end">
+                        <flux:modal.trigger name="add-activity">
+                            <flux:button variant="primary" icon="plus" size="sm">Add Note</flux:button>
+                        </flux:modal.trigger>
                     </div>
-                    <flux:separator />
                 @endcan
 
                 @if ($activityFeed->count())
@@ -499,6 +464,66 @@
                 <div class="flex">
                     <flux:spacer />
                     <flux:button variant="primary" wire:click="updateProject">Update Project</flux:button>
+                </div>
+            </div>
+        </flux:modal>
+    @endcan
+
+    @can('update', $project)
+        <flux:modal name="add-risk" flyout class="md:w-lg">
+            <div class="space-y-6">
+                <flux:heading size="lg">{{ $editingRiskId ? 'Edit Risk / Issue' : 'Add Risk / Issue' }}</flux:heading>
+
+                <flux:input wire:model="riskForm.title" label="Title" />
+                <flux:textarea wire:model="riskForm.description" label="Description" rows="2" />
+
+                <div class="grid grid-cols-2 gap-4">
+                    <flux:select wire:model="riskForm.type" label="Type">
+                        @foreach ($riskTypes as $riskType)
+                            <flux:select.option :value="$riskType->value">{{ $riskType->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+
+                    <flux:select wire:model="riskForm.status" label="Status">
+                        @foreach ($riskStatuses as $riskStatusOption)
+                            <flux:select.option :value="$riskStatusOption->value">{{ $riskStatusOption->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+
+                <flux:select wire:model="riskForm.owner_id" label="Owner" placeholder="Select owner...">
+                    @foreach ($users as $user)
+                        <flux:select.option :value="$user->id">{{ $user->forenames }} {{ $user->surname }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+
+                <div class="flex">
+                    <flux:spacer />
+                    @if ($editingRiskId)
+                        <flux:button variant="primary" wire:click="updateRisk">Update</flux:button>
+                    @else
+                        <flux:button variant="primary" wire:click="addRisk">Add Risk / Issue</flux:button>
+                    @endif
+                </div>
+            </div>
+        </flux:modal>
+    @endcan
+
+    @can('update', $project)
+        <flux:modal name="add-activity" flyout class="md:w-lg">
+            <div class="space-y-6">
+                <flux:heading size="lg">Add Note or Decision</flux:heading>
+
+                <flux:textarea wire:model="activityNote" label="Description" rows="3" />
+
+                <flux:select wire:model="activityType" label="Type">
+                    <flux:select.option value="note">Note</flux:select.option>
+                    <flux:select.option value="decision">Decision</flux:select.option>
+                </flux:select>
+
+                <div class="flex">
+                    <flux:spacer />
+                    <flux:button variant="primary" wire:click="addActivityNote">Add</flux:button>
                 </div>
             </div>
         </flux:modal>

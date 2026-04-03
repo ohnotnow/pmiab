@@ -83,3 +83,14 @@ test('typing filters project commands alongside global search results', function
         ->assertDontSee('Add task')
         ->assertDontSee('Change status');
 });
+
+test('executing a command clears the search input', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+
+    Livewire::actingAs($owner)
+        ->test(CommandPalette::class, ['project' => $project])
+        ->set('search', 'edit')
+        ->call('executeCommand', 'editProject')
+        ->assertSet('search', '');
+});

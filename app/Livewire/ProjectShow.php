@@ -162,6 +162,7 @@ class ProjectShow extends Component
         $this->project->risks()->create($validated['riskForm']);
 
         $this->resetRiskForm();
+        $this->modal('add-risk')->close();
         $this->project->refresh();
     }
 
@@ -178,6 +179,8 @@ class ProjectShow extends Component
             'type' => $risk->type->value,
             'owner_id' => $risk->owner_id ?? '',
         ];
+
+        $this->modal('add-risk')->show();
     }
 
     public function updateRisk(): void
@@ -196,6 +199,7 @@ class ProjectShow extends Component
         $risk->update($validated['riskForm']);
 
         $this->resetRiskForm();
+        $this->modal('add-risk')->close();
         $this->project->refresh();
     }
 
@@ -319,6 +323,7 @@ class ProjectShow extends Component
 
         $this->activityNote = '';
         $this->activityType = 'note';
+        $this->modal('add-activity')->close();
         $this->project->refresh();
     }
 

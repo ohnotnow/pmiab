@@ -76,6 +76,7 @@ class CommandPalette extends Component
             default => null,
         };
 
+        $this->search = '';
         $this->modal('command-palette')->close();
     }
 
@@ -84,6 +85,7 @@ class CommandPalette extends Component
         $this->authorize('update', $this->project);
         $this->project->update(['status' => $status]);
         $this->dispatch('$refresh')->to(ProjectShow::class);
+        $this->search = '';
         $this->modal('command-palette')->close();
     }
 

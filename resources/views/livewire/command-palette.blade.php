@@ -2,7 +2,7 @@
     <flux:modal.trigger name="command-palette" shortcut="cmd.k">
     </flux:modal.trigger>
 
-    <flux:modal name="command-palette" class="md:w-lg">
+    <flux:modal name="command-palette" class="md:w-lg" @close="$wire.search = ''">
         <flux:input wire:model.live.debounce.300ms="search" placeholder="Search projects and tasks..." icon="magnifying-glass" autofocus />
 
         <div class="mt-4 space-y-4">
