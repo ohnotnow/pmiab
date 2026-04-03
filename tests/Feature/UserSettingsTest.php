@@ -86,3 +86,14 @@ test('an admin can revoke another users token', function () {
 
     expect($other->tokens()->count())->toBe(0);
 });
+
+test('the settings page shows API documentation tabs', function () {
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test(UserSettings::class)
+        ->assertSee('API Documentation')
+        ->assertSee('Curl')
+        ->assertSee('Python')
+        ->assertSee('PowerBI');
+});

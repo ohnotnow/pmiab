@@ -54,6 +54,216 @@
         @endif
     </div>
 
+    <div class="space-y-4 mt-8">
+        <flux:heading size="lg">API Documentation</flux:heading>
+        <flux:text>All endpoints require a Bearer token in the Authorization header. The base URL is <code class="text-sm">{{ url('/api/v1') }}</code></flux:text>
+
+        <flux:tab.group>
+            <flux:tabs>
+                <flux:tab name="curl">Curl</flux:tab>
+                <flux:tab name="python">Python</flux:tab>
+                <flux:tab name="powerbi">PowerBI</flux:tab>
+            </flux:tabs>
+
+            <flux:tab.panel name="curl">
+                <div class="mt-4 space-y-6">
+                    <div>
+                        <flux:heading size="sm">List your projects</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/projects') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Get a single project</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/projects/1') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">List tasks for a project</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code># All tasks
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/projects/1/tasks') }}
+
+# Filter by status (backlog, todo, in_progress, done, blocked)
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  "{{ url('/api/v1/projects/1/tasks') }}?status=in_progress"</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">List risks for a project</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/projects/1/risks') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Get project activity</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/projects/1/activity') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Record a note or decision</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -X POST -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"type": "note", "description": "Spoke with stakeholders about timeline"}' \
+  {{ url('/api/v1/projects/1/activity') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Update RAG status</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -X PATCH -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"rag_status": "amber", "reason": "Key dependency delayed"}' \
+  {{ url('/api/v1/projects/1/rag-status') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Update task status</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>curl -X PATCH -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "done"}' \
+  {{ url('/api/v1/tasks/1/status') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Summary endpoints</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code># Dashboard overview
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/summary/overview') }}
+
+# At-risk projects and overdue tasks
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/summary/at-risk') }}
+
+# Activity from the past 7 days
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  {{ url('/api/v1/summary/weekly-changes') }}</code></pre>
+                    </div>
+                </div>
+            </flux:tab.panel>
+
+            <flux:tab.panel name="python">
+                <div class="mt-4 space-y-6">
+                    <div>
+                        <flux:heading size="sm">Setup</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>import requests
+
+BASE_URL = "{{ url('/api/v1') }}"
+TOKEN = "YOUR_TOKEN"
+
+headers = {
+    "Authorization": f"Bearer {TOKEN}",
+    "Content-Type": "application/json",
+}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">List your projects</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>response = requests.get(f"{BASE_URL}/projects", headers=headers)
+projects = response.json()["data"]
+
+for project in projects:
+    print(f"{project['name']} - RAG: {project['rag_status']}")</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">List tasks for a project</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>response = requests.get(
+    f"{BASE_URL}/projects/1/tasks",
+    headers=headers,
+    params={"status": "in_progress"},
+)
+tasks = response.json()["data"]
+
+for task in tasks:
+    print(f"{task['title']} - {task['status_label']}")</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Update RAG status</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>response = requests.patch(
+    f"{BASE_URL}/projects/1/rag-status",
+    headers=headers,
+    json={"rag_status": "amber", "reason": "Key dependency delayed"},
+)
+print(response.json())</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Record a note</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>response = requests.post(
+    f"{BASE_URL}/projects/1/activity",
+    headers=headers,
+    json={"type": "note", "description": "Weekly check-in completed"},
+)
+print(response.json())</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Dashboard summary</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>response = requests.get(f"{BASE_URL}/summary/overview", headers=headers)
+data = response.json()
+
+print(f"Total projects: {data['total_projects']}")
+print(f"RAG: {data['rag_counts']}")</code></pre>
+                    </div>
+                </div>
+            </flux:tab.panel>
+
+            <flux:tab.panel name="powerbi">
+                <div class="mt-4 space-y-6">
+                    <div>
+                        <flux:text>To connect PowerBI to the API, use the Web data source with the following setup.</flux:text>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Step 1: Create a new Web source</flux:heading>
+                        <flux:text>In PowerBI Desktop, go to <strong>Get Data &gt; Web</strong> and select <strong>Advanced</strong>.</flux:text>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Step 2: Configure the request</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>URL: {{ url('/api/v1/summary/overview') }}
+
+HTTP request header:
+  Authorization: Bearer YOUR_TOKEN</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Step 3: Transform the JSON</flux:heading>
+                        <flux:text>PowerBI will open the Power Query Editor. Use <strong>Convert to Table</strong> and expand the columns you need.</flux:text>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Useful endpoints for reporting</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>Dashboard overview:  {{ url('/api/v1/summary/overview') }}
+At-risk projects:    {{ url('/api/v1/summary/at-risk') }}
+Weekly changes:      {{ url('/api/v1/summary/weekly-changes') }}
+All projects:        {{ url('/api/v1/projects') }}</code></pre>
+                    </div>
+
+                    <div>
+                        <flux:heading size="sm">Power Query M example</flux:heading>
+                        <pre class="mt-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg text-sm overflow-x-auto"><code>let
+    Source = Json.Document(
+        Web.Contents(
+            "{{ url('/api/v1/summary/overview') }}",
+            [Headers=[Authorization="Bearer YOUR_TOKEN"]]
+        )
+    ),
+    Projects = Source[projects],
+    AsTable = Table.FromList(Projects, Splitter.SplitByNothing()),
+    Expanded = Table.ExpandRecordColumn(AsTable, "Column1",
+        {"id", "name", "rag_status", "tasks_count", "is_overdue"})
+in
+    Expanded</code></pre>
+                    </div>
+                </div>
+            </flux:tab.panel>
+        </flux:tab.group>
+    </div>
+
     <flux:modal name="create-token" flyout class="md:w-lg">
         <div class="space-y-6">
             <flux:heading size="lg">Create API Token</flux:heading>
