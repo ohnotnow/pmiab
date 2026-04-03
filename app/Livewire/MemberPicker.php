@@ -16,9 +16,12 @@ class MemberPicker extends Component
 
     public function render(): View
     {
+        $term = '%'.mb_strtolower($this->search).'%';
+
         $users = User::query()
-            ->when($this->search, fn ($q) => $q->where(fn ($q) => $q->where('forenames', 'like', "%{$this->search}%")
-                ->orWhere('surname', 'like', "%{$this->search}%")
+            ->when($this->search, fn ($q) => $q->where(fn ($q) => $q
+                ->whereRaw('LOWER(forenames) LIKE ?', [$term])
+                ->orWhereRaw('LOWER(surname) LIKE ?', [$term])
             ))
             ->withCount([
                 'assignedTasks as ongoing_count' => fn ($q) => $q->where('status', 'in_progress'),

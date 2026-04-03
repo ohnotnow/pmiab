@@ -19,6 +19,27 @@ test('the command palette searches projects by name', function () {
         ->assertDontSee('Unrelated Thing');
 });
 
+test('project search is case-insensitive', function () {
+    $user = User::factory()->create();
+    Project::factory()->create(['owner_id' => $user->id, 'name' => 'Atlas Rebuild']);
+
+    Livewire::actingAs($user)
+        ->test(CommandPalette::class)
+        ->set('search', 'atlas')
+        ->assertSee('Atlas Rebuild');
+});
+
+test('task search is case-insensitive', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $user->id]);
+    Task::factory()->create(['project_id' => $project->id, 'title' => 'Configure DNS Records']);
+
+    Livewire::actingAs($user)
+        ->test(CommandPalette::class)
+        ->set('search', 'dns records')
+        ->assertSee('Configure DNS Records');
+});
+
 test('the command palette searches tasks by title', function () {
     $user = User::factory()->create();
     $project = Project::factory()->create(['owner_id' => $user->id]);

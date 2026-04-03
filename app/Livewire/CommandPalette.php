@@ -23,15 +23,18 @@ class CommandPalette extends Component
         }
 
         $user = auth()->user();
-        $term = "%{$this->search}%";
+        $term = '%'.mb_strtolower($this->search).'%';
 
         $projects = Project::forUser($user)
-            ->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('code', 'like', $term))
+            ->where(fn ($q) => $q
+                ->whereRaw('LOWER(name) LIKE ?', [$term])
+                ->orWhereRaw('LOWER(code) LIKE ?', [$term])
+            )
             ->take(5)
             ->get();
 
         $tasks = Task::whereIn('project_id', Project::forUser($user)->pluck('id'))
-            ->where('title', 'like', $term)
+            ->whereRaw('LOWER(title) LIKE ?', [$term])
             ->with('project')
             ->take(5)
             ->get();
