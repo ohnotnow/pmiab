@@ -278,7 +278,7 @@
                     <div class="space-y-6">
                         <flux:heading size="lg">{{ $editingTaskId ? 'Edit Task' : 'Add Task' }}</flux:heading>
 
-                        <flux:input wire:model="taskForm.title" label="Title" />
+                        <flux:input wire:model="taskForm.title" label="Title" autofocus />
                         <flux:textarea wire:model="taskForm.description" label="Description" rows="2" />
 
                         <div class="grid grid-cols-2 gap-4">
@@ -438,7 +438,7 @@
             <div class="space-y-6">
                 <flux:heading size="lg">Edit Project</flux:heading>
 
-                <flux:input wire:model="editForm.name" label="Name" />
+                <flux:input wire:model="editForm.name" label="Name" autofocus />
                 <flux:input wire:model="editForm.code" label="Code" />
                 <flux:textarea wire:model="editForm.description" label="Description" rows="3" />
 
@@ -474,7 +474,7 @@
             <div class="space-y-6">
                 <flux:heading size="lg">{{ $editingRiskId ? 'Edit Risk / Issue' : 'Add Risk / Issue' }}</flux:heading>
 
-                <flux:input wire:model="riskForm.title" label="Title" />
+                <flux:input wire:model="riskForm.title" label="Title" autofocus />
                 <flux:textarea wire:model="riskForm.description" label="Description" rows="2" />
 
                 <div class="grid grid-cols-2 gap-4">
@@ -514,7 +514,7 @@
             <div class="space-y-6">
                 <flux:heading size="lg">Add Note or Decision</flux:heading>
 
-                <flux:textarea wire:model="activityNote" label="Description" rows="3" />
+                <flux:textarea wire:model="activityNote" label="Description" rows="3" autofocus />
 
                 <flux:select wire:model="activityType" label="Type">
                     <flux:select.option value="note">Note</flux:select.option>
