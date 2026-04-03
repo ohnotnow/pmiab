@@ -60,37 +60,34 @@
         <flux:separator class="my-8" />
 
         <flux:heading size="lg" class="mb-4">My Tasks</flux:heading>
-        <div class="space-y-6">
-            @foreach ($myTasksByProject as $projectId => $tasks)
-                <div>
-                    <flux:text variant="strong" class="mb-2">
-                        <flux:link :href="route('projects.show', $tasks->first()->project)" wire:navigate>{{ $tasks->first()->project->name }}</flux:link>
-                    </flux:text>
-                    <flux:table>
-                        <flux:table.columns>
-                            <flux:table.column>Title</flux:table.column>
-                            <flux:table.column>Status</flux:table.column>
-                            <flux:table.column>Due</flux:table.column>
-                        </flux:table.columns>
-                        <flux:table.rows>
-                            @foreach ($tasks as $task)
-                                <flux:table.row :key="$task->id">
-                                    <flux:table.cell variant="strong">
-                                        {{ $task->title }}
-                                        @if ($task->isOverdue())
-                                            <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
-                                        @endif
-                                    </flux:table.cell>
-                                    <flux:table.cell>
-                                        <flux:badge size="sm" :color="$task->status->colour()" inset="top bottom">{{ $task->status->label() }}</flux:badge>
-                                    </flux:table.cell>
-                                    <flux:table.cell>{{ $task->due_date?->format('d M Y') ?? '—' }}</flux:table.cell>
-                                </flux:table.row>
-                            @endforeach
-                        </flux:table.rows>
-                    </flux:table>
-                </div>
-            @endforeach
-        </div>
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>Title</flux:table.column>
+                <flux:table.column>Project</flux:table.column>
+                <flux:table.column>Status</flux:table.column>
+                <flux:table.column>Due</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @foreach ($myTasksByProject as $projectId => $tasks)
+                    @foreach ($tasks as $task)
+                        <flux:table.row :key="$task->id">
+                            <flux:table.cell variant="strong">
+                                {{ $task->title }}
+                                @if ($task->isOverdue())
+                                    <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
+                                @endif
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                <flux:link :href="route('projects.show', $task->project)" wire:navigate>{{ $task->project->name }}</flux:link>
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                <flux:badge size="sm" :color="$task->status->colour()" inset="top bottom">{{ $task->status->label() }}</flux:badge>
+                            </flux:table.cell>
+                            <flux:table.cell>{{ $task->due_date?->format('d M Y') ?? '—' }}</flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
     @endif
 </div>

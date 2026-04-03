@@ -203,54 +203,55 @@
                 @endcan
 
                 @if ($project->tasks->count())
-                    @foreach ($tasksByStatus as $statusValue => $tasksInStatus)
-                        <div>
-                            <flux:badge :color="App\Enums\TaskStatus::from($statusValue)->colour()" class="mb-2">{{ App\Enums\TaskStatus::from($statusValue)->label() }} ({{ $tasksInStatus->count() }})</flux:badge>
-                            <flux:table>
-                                <flux:table.columns>
-                                    <flux:table.column>Title</flux:table.column>
-                                    <flux:table.column>Assignee</flux:table.column>
-                                    <flux:table.column>Due</flux:table.column>
-                                    <flux:table.column>Size</flux:table.column>
-                                    @can('update', $project)
-                                        <flux:table.column>Actions</flux:table.column>
-                                    @endcan
-                                </flux:table.columns>
-                                <flux:table.rows>
-                                    @foreach ($tasksInStatus as $task)
-                                        <flux:table.row :key="$task->id">
-                                            <flux:table.cell variant="strong">
-                                                {{ $task->title }}
-                                                @if ($task->isOverdue())
-                                                    <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
-                                                @endif
-                                                @if ($task->isBlocked())
-                                                    <flux:badge size="sm" color="red" inset="top bottom">Blocked</flux:badge>
-                                                @endif
-                                            </flux:table.cell>
-                                            <flux:table.cell>{{ $task->assignee?->forenames }} {{ $task->assignee?->surname }}</flux:table.cell>
-                                            <flux:table.cell>{{ $task->due_date?->format('d M Y') ?? '—' }}</flux:table.cell>
+                    <flux:table>
+                        <flux:table.columns>
+                            <flux:table.column>Title</flux:table.column>
+                            <flux:table.column>Assignee</flux:table.column>
+                            <flux:table.column>Status</flux:table.column>
+                            <flux:table.column>Due</flux:table.column>
+                            <flux:table.column>Size</flux:table.column>
+                            @can('update', $project)
+                                <flux:table.column>Actions</flux:table.column>
+                            @endcan
+                        </flux:table.columns>
+                        <flux:table.rows>
+                            @foreach ($tasksByStatus as $statusValue => $tasksInStatus)
+                                @foreach ($tasksInStatus as $task)
+                                    <flux:table.row :key="$task->id">
+                                        <flux:table.cell variant="strong">
+                                            {{ $task->title }}
+                                            @if ($task->isOverdue())
+                                                <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
+                                            @endif
+                                            @if ($task->isBlocked())
+                                                <flux:badge size="sm" color="red" inset="top bottom">Blocked</flux:badge>
+                                            @endif
+                                        </flux:table.cell>
+                                        <flux:table.cell>{{ $task->assignee?->forenames }} {{ $task->assignee?->surname }}</flux:table.cell>
+                                        <flux:table.cell>
+                                            <flux:badge size="sm" :color="$task->status->colour()" inset="top bottom">{{ $task->status->label() }}</flux:badge>
+                                        </flux:table.cell>
+                                        <flux:table.cell>{{ $task->due_date?->format('d M Y') ?? '—' }}</flux:table.cell>
+                                        <flux:table.cell>
+                                            @if ($task->t_shirt_size)
+                                                <flux:badge size="sm" :color="$task->t_shirt_size->colour()" inset="top bottom">{{ $task->t_shirt_size->label() }}</flux:badge>
+                                            @else
+                                                —
+                                            @endif
+                                        </flux:table.cell>
+                                        @can('update', $project)
                                             <flux:table.cell>
-                                                @if ($task->t_shirt_size)
-                                                    <flux:badge size="sm" :color="$task->t_shirt_size->colour()" inset="top bottom">{{ $task->t_shirt_size->label() }}</flux:badge>
-                                                @else
-                                                    —
-                                                @endif
+                                                <div class="flex gap-1">
+                                                    <flux:button size="xs" wire:click="editTask({{ $task->id }})">Edit</flux:button>
+                                                    <flux:button size="xs" variant="danger" wire:click="deleteTask({{ $task->id }})" wire:confirm="Delete this task?">Delete</flux:button>
+                                                </div>
                                             </flux:table.cell>
-                                            @can('update', $project)
-                                                <flux:table.cell>
-                                                    <div class="flex gap-1">
-                                                        <flux:button size="xs" wire:click="editTask({{ $task->id }})">Edit</flux:button>
-                                                        <flux:button size="xs" variant="danger" wire:click="deleteTask({{ $task->id }})" wire:confirm="Delete this task?">Delete</flux:button>
-                                                    </div>
-                                                </flux:table.cell>
-                                            @endcan
-                                        </flux:table.row>
-                                    @endforeach
-                                </flux:table.rows>
-                            </flux:table>
-                        </div>
-                    @endforeach
+                                        @endcan
+                                    </flux:table.row>
+                                @endforeach
+                            @endforeach
+                        </flux:table.rows>
+                    </flux:table>
                 @else
                     <flux:text>No tasks yet.</flux:text>
                 @endif
