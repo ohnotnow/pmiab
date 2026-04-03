@@ -59,6 +59,8 @@ class ProjectShow extends Component
 
     public $dependencyProjectId = '';
 
+    public $taskDependencyId = '';
+
     public array $editForm = [
         'name' => '',
         'description' => '',
@@ -374,6 +376,35 @@ class ProjectShow extends Component
         $this->project->refresh();
     }
 
+    public function addTaskDependencyFromForm(): void
+    {
+        $this->authorize('update', $this->project);
+        $this->validate(['taskDependencyId' => ['required', 'exists:tasks,id']]);
+
+        $task = $this->project->tasks()->findOrFail($this->editingTaskId);
+        $task->blockedBy()->syncWithoutDetaching([$this->taskDependencyId]);
+        $this->taskDependencyId = '';
+        $this->project->refresh();
+    }
+
+    public function addTaskDependency(int $taskId, int $blockerTaskId): void
+    {
+        $this->authorize('update', $this->project);
+
+        $task = $this->project->tasks()->findOrFail($taskId);
+        $task->blockedBy()->syncWithoutDetaching([$blockerTaskId]);
+        $this->project->refresh();
+    }
+
+    public function removeTaskDependency(int $taskId, int $blockerTaskId): void
+    {
+        $this->authorize('update', $this->project);
+
+        $task = $this->project->tasks()->findOrFail($taskId);
+        $task->blockedBy()->detach($blockerTaskId);
+        $this->project->refresh();
+    }
+
     public function removeDependency(int $projectId): void
     {
         $this->authorize('update', $this->project);
@@ -408,6 +439,16 @@ class ProjectShow extends Component
             ->orderBy('name')
             ->get();
 
+        $editingTask = $this->editingTaskId
+            ? $this->project->tasks->find($this->editingTaskId)?->load('blockedBy')
+            : null;
+
+        $availableTasks = $editingTask
+            ? $this->project->tasks
+                ->where('id', '!=', $editingTask->id)
+                ->whereNotIn('id', $editingTask->blockedBy->pluck('id'))
+            : collect();
+
         return view('livewire.project-show', [
             'users' => $users,
             'projectStatuses' => ProjectStatus::cases(),
@@ -418,6 +459,8 @@ class ProjectShow extends Component
             'riskTypes' => RiskType::cases(),
             'activityFeed' => $activityFeed,
             'availableProjects' => $availableProjects,
+            'editingTask' => $editingTask,
+            'availableTasks' => $availableTasks,
         ]);
     }
 

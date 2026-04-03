@@ -205,6 +205,15 @@ class TestDataSeeder extends Seeder
         // Wireless
         Task::create(['project_id' => $project->id, 'milestone_id' => $m4->id, 'title' => 'Survey lecture theatres for AP placement', 'status' => 'in_progress', 'assignee_id' => $users['netEng']->id, 'due_date' => now()->addDays(5), 't_shirt_size' => 'medium', 'sort_order' => 8]);
 
+        // Task dependency: can't migrate Building B VLANs until Building A is done
+        $buildingAVlans = Task::where('title', 'Migrate Building A VLANs to new switches')->first();
+        $buildingBVlans = Task::where('title', 'Migrate Building B VLANs')->first();
+        $buildingBVlans->blockedBy()->attach($buildingAVlans);
+
+        // Task dependency: can't test PoE until VLAN migration is done
+        $testPoE = Task::where('title', 'Test PoE for IP phones in Building B')->first();
+        $testPoE->blockedBy()->attach($buildingBVlans);
+
         // Risks
         Risk::create(['project_id' => $project->id, 'title' => 'Supply chain delay on Aruba 6300M switches', 'description' => 'Distributor has flagged a 2-week delay on the 6300M units needed for Building C. May push the project end date.', 'owner_id' => $users['netEng']->id, 'status' => 'open', 'type' => 'issue']);
         Risk::create(['project_id' => $project->id, 'title' => 'Building B maintenance window too short', 'description' => 'The agreed 4-hour maintenance window may not be sufficient for the VLAN migration given the number of trunk ports.', 'owner_id' => $users['infraLead']->id, 'status' => 'mitigating', 'type' => 'risk']);
@@ -249,6 +258,11 @@ class TestDataSeeder extends Seeder
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Penetration testing', 'status' => 'backlog', 'assignee_id' => $users['secOfficer']->id, 'due_date' => now()->addWeeks(2), 't_shirt_size' => 'medium', 'sort_order' => 7]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Data migration from legacy portal', 'status' => 'backlog', 'assignee_id' => $users['devLead']->id, 'due_date' => now()->addWeeks(3), 't_shirt_size' => 'extra_large', 'sort_order' => 8]);
         Task::create(['project_id' => $project->id, 'milestone_id' => $m3->id, 'title' => 'Staff training on new portal admin', 'status' => 'backlog', 'assignee_id' => $users['serviceDesk']->id, 'due_date' => now()->addWeeks(4), 't_shirt_size' => 'small', 'sort_order' => 9]);
+
+        // Task dependency: accessibility audit blocked until timetable integration is complete
+        $timetableIntegration = Task::where('title', 'Build timetable integration')->first();
+        $accessibilityAudit = Task::where('title', 'Accessibility audit (WCAG 2.2 AA)')->first();
+        $accessibilityAudit->blockedBy()->attach($timetableIntegration);
 
         // Risks
         Risk::create(['project_id' => $project->id, 'title' => 'Timetable API undocumented and unstable', 'description' => 'The legacy timetable system has no official API documentation. Current integration relies on reverse-engineered endpoints that break with updates.', 'owner_id' => $users['devLead']->id, 'status' => 'open', 'type' => 'issue']);

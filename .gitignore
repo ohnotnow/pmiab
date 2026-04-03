@@ -32,4 +32,5 @@ Thumbs.db
 npm-debug.log
 yarn-error.log
 .ait*
+.cloud/
 conversation.txt

@@ -21,7 +21,7 @@ enum ActivityType: string
     {
         return match ($this) {
             self::StatusChange => 'sky',
-            self::Note, self::Comment => 'zinc',
+            self::Note, self::Comment => 'blue',
             self::Decision => 'violet',
         };
     }

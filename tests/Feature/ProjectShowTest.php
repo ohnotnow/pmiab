@@ -225,6 +225,25 @@ test('a project owner can add a note to the activity feed', function () {
         ->and($activity->description)->toBe('Stakeholder meeting went well');
 });
 
+test('the activity tab renders a timeline with activity entries', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    Activity::create([
+        'subject_type' => Project::class,
+        'subject_id' => $project->id,
+        'project_id' => $project->id,
+        'causer_id' => $owner->id,
+        'type' => ActivityType::Decision,
+        'description' => 'Approved the migration plan',
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('projects.show', $project).'?tab=activity')
+        ->assertOk()
+        ->assertSee('Approved the migration plan')
+        ->assertSee('data-flux-timeline', false);
+});
+
 test('the overview tab shows cross-project dependencies', function () {
     $owner = User::factory()->create();
     $blocked = Project::factory()->active()->create(['owner_id' => $owner->id, 'name' => 'Portal Redesign']);
@@ -236,4 +255,93 @@ test('the overview tab shows cross-project dependencies', function () {
         ->assertOk()
         ->assertSee('AD Migration')
         ->assertSee('Blocked by');
+});
+
+test('a project owner can add a task blocker', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Deploy app']);
+    $blockerTask = Task::factory()->create(['project_id' => $project->id, 'title' => 'Set up CI']);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('addTaskDependency', $task->id, $blockerTask->id)
+        ->assertHasNoErrors();
+
+    expect($task->fresh()->blockedBy->pluck('id')->all())->toContain($blockerTask->id);
+});
+
+test('a project owner can remove a task blocker', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $task = Task::factory()->create(['project_id' => $project->id]);
+    $blockerTask = Task::factory()->create(['project_id' => $project->id]);
+    $task->blockedBy()->attach($blockerTask);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('removeTaskDependency', $task->id, $blockerTask->id)
+        ->assertHasNoErrors();
+
+    expect($task->fresh()->blockedBy)->toHaveCount(0);
+});
+
+test('a member cannot add or remove task blockers', function () {
+    $member = User::factory()->create();
+    $project = Project::factory()->create();
+    $project->members()->attach($member);
+    $task = Task::factory()->create(['project_id' => $project->id]);
+    $blockerTask = Task::factory()->create(['project_id' => $project->id]);
+
+    Livewire\Livewire::actingAs($member)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('addTaskDependency', $task->id, $blockerTask->id)
+        ->assertForbidden();
+
+    expect($task->fresh()->blockedBy)->toHaveCount(0);
+});
+
+test('the task list shows blocker task name when a task is blocked', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $blockerTask = Task::factory()->create(['project_id' => $project->id, 'title' => 'Set up CI']);
+    $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Deploy app']);
+    $task->blockedBy()->attach($blockerTask);
+
+    $this->actingAs($owner)
+        ->get(route('projects.show', $project).'?tab=tasks')
+        ->assertOk()
+        ->assertSee('Blocked')
+        ->assertSee('Set up CI');
+});
+
+test('the task edit flyout shows existing blockers with remove buttons', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $blockerTask = Task::factory()->create(['project_id' => $project->id, 'title' => 'Set up CI']);
+    $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Deploy app']);
+    $task->blockedBy()->attach($blockerTask);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('editTask', $task->id)
+        ->assertSee('Blocked by')
+        ->assertSee('Set up CI')
+        ->assertSeeHtml('removeTaskDependency');
+});
+
+test('the task edit flyout can add a blocker via the form', function () {
+    $owner = User::factory()->create();
+    $project = Project::factory()->create(['owner_id' => $owner->id]);
+    $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Deploy app']);
+    $blockerTask = Task::factory()->create(['project_id' => $project->id, 'title' => 'Set up CI']);
+
+    Livewire\Livewire::actingAs($owner)
+        ->test(ProjectShow::class, ['project' => $project])
+        ->call('editTask', $task->id)
+        ->set('taskDependencyId', $blockerTask->id)
+        ->call('addTaskDependencyFromForm')
+        ->assertHasNoErrors();
+
+    expect($task->fresh()->blockedBy->pluck('id')->all())->toContain($blockerTask->id);
 });

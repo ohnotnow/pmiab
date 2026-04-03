@@ -74,9 +74,9 @@ test('activity type has correct labels and colours', function () {
     expect(ActivityType::StatusChange->label())->toBe('Status Change')
         ->and(ActivityType::StatusChange->colour())->toBe('sky')
         ->and(ActivityType::Note->label())->toBe('Note')
-        ->and(ActivityType::Note->colour())->toBe('zinc')
+        ->and(ActivityType::Note->colour())->toBe('blue')
         ->and(ActivityType::Decision->label())->toBe('Decision')
         ->and(ActivityType::Decision->colour())->toBe('violet')
         ->and(ActivityType::Comment->label())->toBe('Comment')
-        ->and(ActivityType::Comment->colour())->toBe('zinc');
+        ->and(ActivityType::Comment->colour())->toBe('blue');
 });

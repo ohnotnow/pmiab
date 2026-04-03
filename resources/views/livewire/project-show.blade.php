@@ -224,7 +224,21 @@
                                                 <flux:badge size="sm" color="red" inset="top bottom">Overdue</flux:badge>
                                             @endif
                                             @if ($task->isBlocked())
-                                                <flux:badge size="sm" color="red" inset="top bottom">Blocked</flux:badge>
+                                                <flux:dropdown position="bottom" align="start">
+                                                    <flux:badge as="button" size="sm" color="red" inset="top bottom">Blocked</flux:badge>
+                                                    <flux:popover>
+                                                        <div class="space-y-3">
+                                                            @foreach ($task->blockedBy as $blocker)
+                                                                <div>
+                                                                    <flux:heading size="xl">
+                                                                        <flux:link :href="route('projects.show', $blocker->project_id) . '?tab=tasks'">{{ $blocker->project->name }}</flux:link>
+                                                                    </flux:heading>
+                                                                    <flux:text>{{ $blocker->title }}</flux:text>
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    </flux:popover>
+                                                </flux:dropdown>
                                             @endif
                                         </flux:table.cell>
                                         <flux:table.cell>{{ $task->assignee?->forenames }} {{ $task->assignee?->surname }}</flux:table.cell>
@@ -292,6 +306,30 @@
                         </flux:select>
 
                         <flux:input type="date" wire:model="taskForm.due_date" label="Due Date" />
+
+                        @if ($editingTask)
+                            <div class="space-y-2">
+                                <flux:text variant="strong">Blocked by</flux:text>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach ($editingTask->blockedBy as $blocker)
+                                        <flux:badge color="red" size="sm">
+                                            {{ $blocker->title }}
+                                            <flux:badge.close wire:click="removeTaskDependency({{ $editingTask->id }}, {{ $blocker->id }})" />
+                                        </flux:badge>
+                                    @endforeach
+                                </div>
+                                @if ($availableTasks->count())
+                                    <div class="flex gap-2 items-end">
+                                        <flux:select wire:model="taskDependencyId" placeholder="Select task..." size="sm">
+                                            @foreach ($availableTasks as $at)
+                                                <flux:select.option :value="$at->id">{{ $at->title }}</flux:select.option>
+                                            @endforeach
+                                        </flux:select>
+                                        <flux:button size="sm" wire:click="addTaskDependencyFromForm">Add blocker</flux:button>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
 
                         <div class="flex">
                             <flux:spacer />
@@ -403,21 +441,24 @@
                 @endcan
 
                 @if ($activityFeed->count())
-                    <div class="space-y-3">
+                    <flux:timeline>
                         @foreach ($activityFeed as $activity)
-                            <div class="flex items-start gap-3">
-                                <flux:badge size="sm" :color="$activity->type->colour()">{{ $activity->type->label() }}</flux:badge>
-                                <div>
-                                    <flux:text>{{ $activity->description }}</flux:text>
-                                    <flux:text size="sm" variant="subtle">
-                                        {{ $activity->causer?->forenames }} {{ $activity->causer?->surname }}
-                                        &middot;
-                                        {{ $activity->created_at->diffForHumans() }}
-                                    </flux:text>
-                                </div>
-                            </div>
+                            <flux:timeline.item>
+                                <flux:timeline.indicator :color="$activity->type->colour()" />
+                                <flux:timeline.content>
+                                    <div class="flex items-center gap-2">
+                                        <flux:badge size="sm" :color="$activity->type->colour()">{{ $activity->type->label() }}</flux:badge>
+                                        <flux:text size="sm" variant="subtle">
+                                            {{ $activity->causer?->forenames }} {{ $activity->causer?->surname }}
+                                            &middot;
+                                            {{ $activity->created_at->diffForHumans() }}
+                                        </flux:text>
+                                    </div>
+                                    <flux:text class="mt-1">{{ $activity->description }}</flux:text>
+                                </flux:timeline.content>
+                            </flux:timeline.item>
                         @endforeach
-                    </div>
+                    </flux:timeline>
                 @else
                     <flux:text>No activity yet.</flux:text>
                 @endif
