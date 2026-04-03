@@ -94,7 +94,7 @@ class Task extends Model
             return false;
         }
 
-        return $this->due_date->isPast() && $this->status !== TaskStatus::Done;
+        return $this->due_date->isPast() && $this->status !== TaskStatus::Done; // @phpstan-ignore notIdentical.alwaysTrue (enum cast)
     }
 
     public function isBlocked(): bool

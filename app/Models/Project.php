@@ -36,7 +36,7 @@ class Project extends Model
                     ['old_status' => $old->value, 'new_status' => $new->value]
                 );
 
-                if (in_array($new, [ProjectStatus::Completed, ProjectStatus::Cancelled])) {
+                if (in_array($new, [ProjectStatus::Completed, ProjectStatus::Cancelled])) { // @phpstan-ignore function.impossibleType (enum cast)
                     if (! $project->actual_end_date) {
                         $project->actual_end_date = now();
                     }
@@ -128,7 +128,7 @@ class Project extends Model
             return false;
         }
 
-        if (in_array($this->status, [ProjectStatus::Completed, ProjectStatus::Cancelled])) {
+        if (in_array($this->status, [ProjectStatus::Completed, ProjectStatus::Cancelled])) { // @phpstan-ignore function.impossibleType (enum cast)
             return false;
         }
 
@@ -147,7 +147,7 @@ class Project extends Model
 
     public function statusBadgeColour(): string
     {
-        if ($this->status === ProjectStatus::Active) {
+        if ($this->status === ProjectStatus::Active) { // @phpstan-ignore identical.alwaysFalse (enum cast)
             return $this->rag_status->colour();
         }
 

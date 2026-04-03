@@ -32,8 +32,8 @@ class Dashboard extends Component
                 ->get();
 
             $troubledProjects = $activeProjects
-                ->filter(fn ($p) => in_array($p->rag_status, [RagStatus::Red, RagStatus::Amber]))
-                ->sortBy(fn ($p) => $p->rag_status === RagStatus::Red ? 0 : 1);
+                ->filter(fn ($p) => in_array($p->rag_status, [RagStatus::Red, RagStatus::Amber])) // @phpstan-ignore function.impossibleType (enum cast lost in collection closure)
+                ->sortBy(fn ($p) => $p->rag_status === RagStatus::Red ? 0 : 1); // @phpstan-ignore identical.alwaysFalse (enum cast lost in collection closure)
 
             $overview = [
                 'total_active' => $activeProjects->count(),

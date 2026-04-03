@@ -16,6 +16,7 @@ trait RecordsActivity
 
     public function recordActivity(ActivityType $type, string $description, ?array $metadata = null): Activity
     {
+        /** @var Activity */
         return $this->activities()->create([
             'project_id' => $this->getProjectIdForActivity(),
             'causer_id' => auth()->id(),
