@@ -360,6 +360,16 @@ class ProjectShow extends Component
     {
         $this->authorize('update', $this->project);
         $this->tab = 'activity';
+        $this->modal('add-activity')->show();
+    }
+
+    #[On('openAddRisk')]
+    public function openAddRisk(): void
+    {
+        $this->authorize('update', $this->project);
+        $this->resetRiskForm();
+        $this->tab = 'risks';
+        $this->modal('add-risk')->show();
     }
 
     public function updateProject(): void

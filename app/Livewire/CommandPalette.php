@@ -57,6 +57,7 @@ class CommandPalette extends Component
             ['name' => 'Edit project', 'action' => 'editProject', 'icon' => 'pencil'],
             ['name' => 'Add task', 'action' => 'addTask', 'icon' => 'plus'],
             ['name' => 'Add note', 'action' => 'addNote', 'icon' => 'chat-bubble-left'],
+            ['name' => 'Add risk / issue', 'action' => 'addRisk', 'icon' => 'exclamation-triangle'],
         ];
 
         if (strlen($this->search) >= 2) {
@@ -73,6 +74,7 @@ class CommandPalette extends Component
             'editProject' => $this->dispatch('openEditForm'),
             'addTask' => $this->dispatch('openAddTask'),
             'addNote' => $this->dispatch('openAddNote'),
+            'addRisk' => $this->dispatch('openAddRisk'),
             default => null,
         };
 
