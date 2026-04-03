@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use Illuminate\View\View;
+use Laravel\Sanctum\PersonalAccessToken;
 use Livewire\Component;
 
 class UserSettings extends Component
@@ -21,16 +22,23 @@ class UserSettings extends Component
 
         $this->newToken = $token->plainTextToken;
         $this->tokenName = '';
+        $this->modal('create-token')->close();
     }
 
     public function revokeToken(int $tokenId): void
     {
-        auth()->user()->tokens()->where('id', $tokenId)->delete();
+        $query = auth()->user()->is_admin
+            ? PersonalAccessToken::where('id', $tokenId)
+            : auth()->user()->tokens()->where('id', $tokenId);
+
+        $query->delete();
     }
 
     public function render(): View
     {
-        $tokens = auth()->user()->tokens()->orderBy('created_at', 'desc')->get();
+        $tokens = auth()->user()->is_admin
+            ? PersonalAccessToken::with('tokenable')->orderBy('created_at', 'desc')->get()
+            : auth()->user()->tokens()->orderBy('created_at', 'desc')->get();
 
         return view('livewire.user-settings', [
             'tokens' => $tokens,

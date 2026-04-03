@@ -63,3 +63,26 @@ test('a user cannot revoke another users token', function () {
 
     expect($other->tokens()->count())->toBe(1);
 });
+
+test('an admin can see all users tokens', function () {
+    $admin = User::factory()->admin()->create();
+    $other = User::factory()->create(['forenames' => 'Bob', 'surname' => 'Jones']);
+    $other->createToken('Bob Token');
+
+    Livewire::actingAs($admin)
+        ->test(UserSettings::class)
+        ->assertSee('Bob Token')
+        ->assertSee('Bob Jones');
+});
+
+test('an admin can revoke another users token', function () {
+    $admin = User::factory()->admin()->create();
+    $other = User::factory()->create();
+    $token = $other->createToken('Rogue Token');
+
+    Livewire::actingAs($admin)
+        ->test(UserSettings::class)
+        ->call('revokeToken', $token->accessToken->id);
+
+    expect($other->tokens()->count())->toBe(0);
+});
