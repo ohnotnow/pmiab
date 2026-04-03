@@ -27,3 +27,17 @@ test('an admin can create a new user', function () {
 
     expect(User::where('username', 'newuser')->exists())->toBeTrue();
 });
+
+test('creating a user with missing required fields fails validation', function () {
+    $admin = User::factory()->admin()->create();
+
+    Livewire::actingAs($admin)
+        ->test(UserIndex::class)
+        ->set('userForm.username', '')
+        ->set('userForm.email', '')
+        ->set('userForm.password', '')
+        ->call('createUser')
+        ->assertHasErrors(['userForm.username', 'userForm.email', 'userForm.password']);
+
+    expect(User::count())->toBe(1); // only the admin
+});

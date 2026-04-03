@@ -41,3 +41,16 @@ test('a project owner can edit their project via the flyout on project show', fu
 
     expect($project->fresh()->name)->toBe('Updated Name');
 });
+
+test('creating a project with missing required fields fails validation', function () {
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test(ProjectIndex::class)
+        ->set('createForm.name', '')
+        ->set('createForm.code', '')
+        ->call('createProject')
+        ->assertHasErrors(['createForm.name', 'createForm.code']);
+
+    expect(Project::count())->toBe(0);
+});

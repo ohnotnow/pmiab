@@ -24,6 +24,7 @@ test('an authenticated user can list their projects via API', function () {
 
     $this->getJson('/api/v1/projects')
         ->assertOk()
+        ->assertJsonCount(1, 'data')
         ->assertJsonFragment(['name' => 'My API Project'])
         ->assertJsonMissing(['name' => 'Not Mine']);
 });

@@ -11,6 +11,9 @@ test('changing a project status auto-records an activity', function () {
     $this->actingAs($user);
 
     $project = Project::factory()->create(['status' => 'draft']);
+
+    expect(Activity::where('project_id', $project->id)->count())->toBe(0);
+
     $project->update(['status' => 'active']);
 
     $activity = Activity::where('project_id', $project->id)->first();

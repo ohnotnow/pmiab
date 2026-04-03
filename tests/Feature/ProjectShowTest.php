@@ -145,12 +145,14 @@ test('a project owner can delete a risk', function () {
     $owner = User::factory()->create();
     $project = Project::factory()->create(['owner_id' => $owner->id]);
     $risk = Risk::factory()->create(['project_id' => $project->id]);
+    $otherRisk = Risk::factory()->create(['project_id' => $project->id]);
 
     Livewire\Livewire::actingAs($owner)
         ->test(ProjectShow::class, ['project' => $project])
         ->call('deleteRisk', $risk->id);
 
-    expect(Risk::find($risk->id))->toBeNull();
+    expect(Risk::find($risk->id))->toBeNull()
+        ->and(Risk::find($otherRisk->id))->not->toBeNull();
 });
 
 test('a project owner can change a risk status', function () {
@@ -184,12 +186,14 @@ test('a project owner can delete a task', function () {
     $owner = User::factory()->create();
     $project = Project::factory()->create(['owner_id' => $owner->id]);
     $task = Task::factory()->create(['project_id' => $project->id]);
+    $otherTask = Task::factory()->create(['project_id' => $project->id]);
 
     Livewire\Livewire::actingAs($owner)
         ->test(ProjectShow::class, ['project' => $project])
         ->call('deleteTask', $task->id);
 
-    expect(Task::find($task->id))->toBeNull();
+    expect(Task::find($task->id))->toBeNull()
+        ->and(Task::find($otherTask->id))->not->toBeNull();
 });
 
 test('a project owner can change a task status', function () {

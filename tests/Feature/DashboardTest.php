@@ -34,15 +34,16 @@ test('the dashboard hides the my tasks section when user has no tasks', function
         ->assertDontSee('My Tasks');
 });
 
-test('an admin sees the project overview cards', function () {
+test('an admin sees the project overview cards with correct counts', function () {
     $admin = User::factory()->admin()->create();
     Project::factory()->active()->create(['rag_status' => 'red']);
     Project::factory()->active()->create(['rag_status' => 'green']);
 
     $this->actingAs($admin)
         ->get(route('home'))
-        ->assertSee('Active')
-        ->assertSee('At Risk');
+        ->assertSee('On Track')
+        ->assertSee('At Risk')
+        ->assertSeeInOrder(['of 2 total']);
 });
 
 test('a non-admin does not see the overview cards', function () {

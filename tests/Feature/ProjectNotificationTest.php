@@ -15,9 +15,8 @@ test('an email is sent to members when a project is completed', function () {
 
     $project->update(['status' => 'completed']);
 
-    Mail::assertQueued(ProjectEndedMail::class, function ($mail) use ($owner, $member) {
-        return $mail->hasTo($owner->email) || $mail->hasTo($member->email);
-    });
+    Mail::assertQueued(ProjectEndedMail::class, fn ($mail) => $mail->hasTo($owner->email));
+    Mail::assertQueued(ProjectEndedMail::class, fn ($mail) => $mail->hasTo($member->email));
 });
 
 test('no email is sent for non-ending status changes', function () {
@@ -36,4 +35,18 @@ test('actual_end_date is set automatically when project is completed', function 
     $project->update(['status' => 'completed']);
 
     expect($project->fresh()->actual_end_date)->not->toBeNull();
+});
+
+test('an email is sent to members when a project is cancelled', function () {
+    Mail::fake();
+
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $project = Project::factory()->active()->create(['owner_id' => $owner->id]);
+    $project->members()->attach($member);
+
+    $project->update(['status' => 'cancelled']);
+
+    Mail::assertQueued(ProjectEndedMail::class, fn ($mail) => $mail->hasTo($owner->email));
+    Mail::assertQueued(ProjectEndedMail::class, fn ($mail) => $mail->hasTo($member->email));
 });
